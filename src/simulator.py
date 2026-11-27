@@ -17,7 +17,7 @@ import random
 from datetime import UTC, datetime
 
 from src.events import EventBus, EventType
-from src.models import RowingMetrics, StrokeEvent, StrokePhase
+from src.models import HRSource, RowingMetrics, StrokeEvent, StrokePhase
 
 logger = logging.getLogger(__name__)
 
@@ -299,4 +299,5 @@ class SimulatedHRReader:
             timestamp=datetime.now(tz=UTC),
             heart_rate_bpm=bpm,
             rr_intervals_ms=rr_intervals,
+            hr_source=HRSource.TICKR,
         )

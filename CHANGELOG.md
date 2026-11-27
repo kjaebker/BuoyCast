@@ -7,6 +7,16 @@ can include breaking changes; they're called out below.
 
 ## Unreleased
 
+### Added
+- Heart rate from an Apple Watch or AirPods Pro 3, sent by the new iPhone
+  and iPad app over a WebSocket (`/ws/hr`). The heart badge shows which
+  device it's coming from.
+- A "Preferred heart rate" choice in Settings: Watch / AirPods or TICKR.
+  The other one takes over when the preferred one goes quiet. Watch /
+  AirPods is the default.
+- The Pi advertises itself over Bonjour (`_buoycast._tcp`) so the app can
+  find it without typing an address.
+
 ## 0.3.2 — 2026-11-20
 
 ### Fixed

@@ -36,6 +36,22 @@ export const ExportStatus = {
 
 export type ExportStatus = (typeof ExportStatus)[keyof typeof ExportStatus];
 
+/** Mirrors src/models.py HRSource: which device a heart-rate reading came from. */
+export const HRSource = {
+  TICKR: "tickr",
+  WATCH: "watch",
+  AIRPODS: "airpods",
+} as const;
+export type HRSource = (typeof HRSource)[keyof typeof HRSource];
+
+/** Mirrors src/models.py PreferredHRSource: the Settings toggle. */
+export const PreferredHRSource = {
+  APPLE: "apple",
+  TICKR: "tickr",
+} as const;
+export type PreferredHRSource =
+  (typeof PreferredHRSource)[keyof typeof PreferredHRSource];
+
 // --- Real-time data ---
 
 export type RowingMetrics = {
@@ -49,9 +65,10 @@ export type RowingMetrics = {
   calories: number | null;
   elapsed_seconds: number | null;
   drive_length_cm: number | null;
-  // TICKR data
+  // Heart-rate data (TICKR, Watch or AirPods)
   heart_rate_bpm: number | null;
   rr_intervals_ms: number[] | null;
+  hr_source: HRSource | null;
 };
 
 // --- Workout record ---
@@ -123,6 +140,8 @@ export type SystemStatus = {
   s4_paused: boolean;
   tickr_connected: boolean;
   tickr_paused: boolean;
+  apple_hr_connected: boolean;
+  hr_source: HRSource | null;
   workout_state: WorkoutState;
   uptime_seconds: number;
   last_metrics_ts: string | null;
@@ -148,6 +167,7 @@ export type ExportInfo = {
 
 export type AppSettings = {
   include_hr_in_strava_upload: boolean;
+  preferred_hr_source: PreferredHRSource;
   updated_at: string;
 };
 

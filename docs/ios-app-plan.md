@@ -1,6 +1,6 @@
 # iPhone, iPad and Apple Watch app: plan
 
-Status: proposal, not started. Nothing here is built yet.
+Status: Phase 0 (Pi side) built; Phases 1–3 (Swift) in progress.
 
 ## Goal
 
@@ -71,7 +71,7 @@ AirPods Pro 3     ──HR──▶   local HKWorkoutSession ──WS /ws/hr─�
   the Watch and AirPods are worn, iOS picks the more accurate one itself.
 - **iPhone → Pi:** a new WebSocket, `/ws/hr`. The Pi turns each sample
   into an HR-only `RowingMetrics` on `METRICS_UPDATE`, the same shape the
-  TICKR reader publishes, so the merger, the 3-second staleness rule and
+  TICKR reader publishes, so the merger, the staleness rule (5 seconds in `merger.py`) and
   everything downstream work unchanged.
 - **Pi → iPhone:** the app opens its own `/ws/live` connection (separate
   from the web view's) to follow workout state.
@@ -81,7 +81,7 @@ AirPods Pro 3     ──HR──▶   local HKWorkoutSession ──WS /ws/hr─�
 ### Phase 0: Pi groundwork (Python, testable without Apple hardware)
 
 - **Bonjour advert.** Add an Avahi service file advertising
-  `_buoycast._tcp` on the server port, installed by `deploy/install.sh`.
+  `_buoycast._tcp` on the server port, installed by `deploy/update.sh` (which `install.sh` runs).
   The app browses for it with `NWBrowser`.
 - **HR ingest.** `WS /ws/hr` accepts JSON messages validated by a new
   Pydantic model (`HeartRateSample`: `bpm`, optional `rr_intervals_ms`,
@@ -93,8 +93,8 @@ AirPods Pro 3     ──HR──▶   local HKWorkoutSession ──WS /ws/hr─�
 - **Choosing between HR sources.** A toggle in Settings picks the
   preferred source: "Apple (Watch / AirPods)" or "TICKR". The default is
   Apple, since that is what's usually worn. The other source is the
-  fallback when the preferred one goes stale (3-second rule). Stored on
-  the Pi as `heart_rate.preferred_source`. `/api/status` gains `hr_source`;
+  fallback when the preferred one goes stale (5 seconds). Stored on
+  the Pi in `app_settings.preferred_hr_source`. `/api/status` gains `hr_source`;
   the dashboard's heart badge shows "Watch", "AirPods" or "TICKR".
 - **Docs:** add the `/ws/hr` contract to `docs/architecture-plan.md`.
 

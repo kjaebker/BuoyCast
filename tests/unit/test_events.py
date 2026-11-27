@@ -24,6 +24,9 @@ class TestEventType:
             "stroke",
             "workout_saved",
             "export_status",
+            "settings_changed",
+            "apple_hr_connected",
+            "apple_hr_disconnected",
         }
         assert {e.value for e in EventType} == expected
 

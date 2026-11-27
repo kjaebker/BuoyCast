@@ -24,6 +24,7 @@ from src.export.http import WorkoutExporter
 from src.logging_config import configure_logging
 from src.merger import DataMerger
 from src.storage.db import Database
+from src.storage.queries import get_app_settings
 from src.strava.auth import StravaAuth
 from src.web.server import create_app
 from src.workout.recorder import StrokeRecorder
@@ -43,7 +44,8 @@ async def run(settings: Settings, simulate: bool = False) -> None:
     await db.connect()
 
     state_machine = WorkoutStateMachine(event_bus)
-    merger = DataMerger(event_bus)
+    app_settings = await get_app_settings(db)
+    merger = DataMerger(event_bus, preferred_hr_source=app_settings.preferred_hr_source)
     recorder = StrokeRecorder(event_bus, state_machine, db)
     ftms = FTMSBroadcaster(event_bus)
     exporter = WorkoutExporter(

@@ -4,11 +4,17 @@
  */
 
 import { useState, useEffect } from "react";
-import { ArrowLeft, Wifi, WifiOff, Heart, HeartOff, UploadCloud, Upload, RefreshCw, RotateCcw, Download, CheckCircle2, AlertCircle, Activity, Send } from "lucide-react";
+import { ArrowLeft, Wifi, WifiOff, Heart, HeartOff, UploadCloud, Upload, RefreshCw, RotateCcw, Download, CheckCircle2, AlertCircle, Activity, Send, Watch } from "lucide-react";
 import { cn } from "@/lib/utils";
 import * as api from "@/lib/api";
 import { exportConfigured, stravaConfigured } from "@/lib/integrations";
-import type { SystemStatus, StravaStatus, AppSettings, UpdateInfo, ExportInfo } from "@/types";
+import { HR_SOURCE_LABEL } from "@/lib/format";
+import type { SystemStatus, StravaStatus, AppSettings, UpdateInfo, ExportInfo, PreferredHRSource } from "@/types";
+
+const PREFERRED_HR_OPTIONS: { value: PreferredHRSource; label: string }[] = [
+  { value: "apple", label: "Watch / AirPods" },
+  { value: "tickr", label: "TICKR" },
+];
 
 type SettingsScreenProps = {
   onBack: () => void;
@@ -102,6 +108,16 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
       body: JSON.stringify({ include_hr_in_strava_upload: newValue }),
     });
     const updated = await fetch("/api/settings").then(r => r.json());
+    setSettings(updated);
+  };
+
+  const handlePreferredHrSource = async (value: PreferredHRSource) => {
+    if (settings?.preferred_hr_source === value) return;
+    const updated = await fetch("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preferred_hr_source: value }),
+    }).then(r => r.json());
     setSettings(updated);
   };
 
@@ -213,6 +229,47 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
                   </button>
                 }
               />
+
+              <SettingCard
+                icon={<Watch className="h-5 w-5" />}
+                iconTone={status?.apple_hr_connected ? "rose" : "muted"}
+                title={status?.apple_hr_connected ? "iPhone app connected" : "No iPhone app"}
+                subtitle={
+                  status?.apple_hr_connected
+                    ? status.hr_source && status.hr_source !== "tickr"
+                      ? `Sending ${HR_SOURCE_LABEL[status.hr_source]} heart rate`
+                      : "Waiting for Watch or AirPods"
+                    : "Open BuoyCast on iPhone or iPad"
+                }
+              />
+
+              <div className="rounded-2xl border border-border/80 bg-card/75 px-4 py-4 shadow-[0_12px_32px_-20px_rgba(0,0,0,0.8)] backdrop-blur-sm">
+                <div className="font-semibold text-foreground">Preferred heart rate</div>
+                <div className="mb-3 text-[0.72rem] uppercase tracking-[0.18em] text-muted-foreground">
+                  The other is used when this one goes quiet
+                </div>
+                <div role="radiogroup" aria-label="Preferred heart rate source" className="grid grid-cols-2 gap-2 rounded-2xl bg-muted/40 p-1">
+                  {PREFERRED_HR_OPTIONS.map(opt => {
+                    const selected = (settings?.preferred_hr_source ?? "apple") === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => handlePreferredHrSource(opt.value)}
+                        className={cn(
+                          "min-h-12 rounded-xl px-3 text-sm font-semibold transition-colors",
+                          selected
+                            ? "bg-primary text-primary-foreground shadow-[0_8px_20px_-10px_var(--color-primary)]"
+                            : "text-muted-foreground hover:bg-card/80 hover:text-foreground",
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {stravaConfigured(strava) && (
               <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-border/80 bg-card/75 px-4 py-4 shadow-[0_12px_32px_-20px_rgba(0,0,0,0.8)] backdrop-blur-sm hover:bg-card/90 transition-colors">

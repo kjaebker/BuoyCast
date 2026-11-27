@@ -20,7 +20,7 @@ from pydantic import ValidationError
 
 from src.config import HeartRateSettings
 from src.events import EventBus, EventType
-from src.models import RowingMetrics
+from src.models import HRSource, RowingMetrics
 
 logger = logging.getLogger(__name__)
 
@@ -423,6 +423,7 @@ class TickrReader:
                 timestamp=now,
                 heart_rate_bpm=bpm,
                 rr_intervals_ms=rr_intervals if rr_intervals else None,
+                hr_source=HRSource.TICKR,
             )
         except ValidationError as e:
             logger.debug("Skipping HR with invalid derived BPM %d: %s", bpm, e)

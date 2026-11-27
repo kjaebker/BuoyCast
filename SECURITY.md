@@ -5,8 +5,9 @@
 BuoyCast is meant to run on a trusted home network. **It has no login.**
 Anyone who can reach the Pi on your network can open the dashboard and do
 everything it can do: start and end workouts, delete them, reboot the Pi,
-install updates, read logs, and send workouts to Strava or your export
-endpoint.
+install updates, read logs, send workouts to Strava or your export
+endpoint, and send heart rate into the current workout (the `/ws/hr`
+socket the iPhone app uses).
 
 - **Don't expose BuoyCast to the internet**, for example by port-forwarding
   8080 on your router. If you want remote access, use a VPN such as

@@ -177,9 +177,10 @@ class RowingMetrics(BaseModel):
     calories: int | None = Field(None, ge=0)
     elapsed_seconds: int | None = Field(None, ge=0)
     drive_length_cm: float | None = Field(None, ge=0, le=200)
-    # TICKR data
+    # Heart-rate data (TICKR, Watch or AirPods)
     heart_rate_bpm: int | None = Field(None, ge=20, le=250)
     rr_intervals_ms: list[int] | None = None
+    hr_source: HRSource | None = None  # "tickr" | "watch" | "airpods"
 
     @field_validator("rr_intervals_ms")
     @classmethod
@@ -189,6 +190,10 @@ class RowingMetrics(BaseModel):
                 raise ValueError("RR intervals must be between 200ms and 2000ms")
         return v
 ```
+
+When several HR sources are sending, the merger uses the one picked by the
+`preferred_hr_source` setting (`"apple"` = Watch or AirPods, or `"tickr"`)
+and falls back to the other while the preferred one is stale.
 
 ### WorkoutRecord
 Stored in SQLite. One record per completed workout.
@@ -399,6 +404,47 @@ Pushes `RowingMetrics` JSON every second during workout and on any state change 
   }
 }
 ```
+
+Also pushed: `s4_status`, `tickr_status`, `stroke`, workout state events,
+and `apple_hr_status` (`{"connected": bool, "source": "watch" | "airpods"}`)
+when an iPhone/iPad app starts or stops sending heart rate.
+
+```
+WS /ws/hr
+```
+
+Heart rate relayed by the iPhone/iPad app from an Apple Watch or AirPods
+Pro 3 (see `docs/ios-app-plan.md`). The client sends one JSON text message
+per reading, about once a second:
+
+```json
+{"bpm": 142, "rr_intervals_ms": [421, 418], "source": "watch"}
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `bpm` | int | 20–250 |
+| `rr_intervals_ms` | int[] or omitted | each 200–2000 |
+| `source` | string | `"watch"` or `"airpods"` |
+
+Unknown fields are rejected. The Pi stamps each reading with its own clock
+and publishes it on `METRICS_UPDATE` like a TICKR reading, so the 5-second
+staleness rule applies: a client that stops sending simply stops counting.
+An invalid message gets a reply and is dropped; the connection stays open:
+
+```json
+{"type": "error", "detail": "bpm: Input should be less than or equal to 250"}
+```
+
+The Pi sends nothing else on this socket. Native apps send no `Origin`
+header and are allowed; browser pages from other sites are refused like on
+every other endpoint (see `SECURITY.md`). `/api/status` reports
+`apple_hr_connected` and `hr_source` (the source of the HR in the latest
+merged metrics, or `null`).
+
+The Pi advertises itself over Bonjour as `_buoycast._tcp` (Avahi service
+file installed by `deploy/update.sh`), so the app can find it without an
+address.
 
 ---
 

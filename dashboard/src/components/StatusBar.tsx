@@ -9,6 +9,7 @@ import { Wifi, WifiOff, Heart, HeartOff, Upload, UploadCloud, Settings } from "l
 import { cn } from "@/lib/utils";
 import { getStravaStatus } from "@/lib/api";
 import { stravaConfigured } from "@/lib/integrations";
+import { HR_SOURCE_LABEL } from "@/lib/format";
 import type { StravaStatus } from "@/types";
 import type { WorkoutSocketState } from "@/hooks/useWorkoutSocket";
 
@@ -54,6 +55,7 @@ export function StatusBar({ connectionStatus, metrics, onOpenSettings }: StatusB
 
   const s4Connected = connectionStatus === "connected";
   const hrValue = metrics?.heart_rate_bpm;
+  const hrSource = metrics?.hr_source ? HR_SOURCE_LABEL[metrics.hr_source] : null;
 
   return (
     <div className="sticky top-0 z-10 border-b border-border/70 bg-[color-mix(in_oklch,var(--color-card)_82%,transparent)] px-4 py-3 backdrop-blur-xl">
@@ -71,7 +73,7 @@ export function StatusBar({ connectionStatus, metrics, onOpenSettings }: StatusB
           activeClassName="border-[color-mix(in_oklch,var(--color-destructive)_38%,transparent)] bg-[color-mix(in_oklch,var(--color-destructive)_16%,transparent)] text-[color-mix(in_oklch,var(--color-destructive)_82%,white)]"
           inactiveClassName="border-border bg-card/70 text-muted-foreground"
           icon={hrValue != null ? <Heart className="h-3.5 w-3.5 fill-current" /> : <HeartOff className="h-3.5 w-3.5" />}
-          label={hrValue != null ? `${hrValue} bpm` : "HR waiting"}
+          label={hrValue != null ? `${hrValue} bpm${hrSource ? ` · ${hrSource}` : ""}` : "HR waiting"}
         />
 
         <div className="ml-auto flex items-center gap-2.5">
