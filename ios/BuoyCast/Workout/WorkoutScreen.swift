@@ -19,9 +19,7 @@ struct WorkoutScreen: View {
             Background(paused: paused)
 
             VStack(spacing: 16) {
-                Header(paused: paused, metrics: m) {
-                    withAnimation(.snappy) { model.showWebDuringWorkout = true }
-                }
+                Header(paused: paused)
                 if sizeClass == .regular {
                     GeometryReader { geo in
                         if geo.size.width > geo.size.height * 1.2 {
@@ -164,10 +162,18 @@ struct WorkoutScreen: View {
         }
     }
 
-    private func run(_ command: PiClient.Command) {
+    private enum Command { case pause, resume, end }
+
+    private func run(_ command: Command) {
         busy = true
         Task {
-            await model.send(command)
+            await model.perform { api in
+                switch command {
+                case .pause: try await api.pauseWorkout()
+                case .resume: try await api.resumeWorkout()
+                case .end: try await api.endWorkout()
+                }
+            }
             busy = false
         }
     }
@@ -175,24 +181,8 @@ struct WorkoutScreen: View {
 
 // MARK: - Pieces
 
-private struct Background: View {
-    let paused: Bool
-
-    var body: some View {
-        ZStack {
-            Theme.background
-            RadialGradient(colors: [(paused ? Theme.mutedForeground : Theme.primary).opacity(0.22), .clear],
-                           center: .top, startRadius: 0, endRadius: 520)
-        }
-        .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.6), value: paused)
-    }
-}
-
 private struct Header: View {
     let paused: Bool
-    let metrics: LiveMetrics?
-    let showDashboard: () -> Void
     @State private var blink = false
 
     var body: some View {
@@ -212,17 +202,7 @@ private struct Header: View {
             .onAppear {
                 withAnimation(.easeInOut(duration: 0.9).repeatForever()) { blink = true }
             }
-
             Spacer()
-
-            Button(action: showDashboard) {
-                Image(systemName: "rectangle.grid.1x2")
-                    .font(.title3.weight(.semibold))
-                    .frame(width: 48, height: 48)
-                    .background(Circle().fill(Theme.card))
-            }
-            .foregroundStyle(Theme.foreground)
-            .accessibilityLabel("Show dashboard")
         }
         .padding(.top, 4)
     }
@@ -287,19 +267,6 @@ private struct Tile: View {
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
         .background(Card(tint: tint))
-    }
-}
-
-private struct Card: View {
-    var tint: Color? = nil
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 22, style: .continuous)
-            .fill(Theme.card.opacity(0.9))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder((tint ?? Theme.mutedForeground).opacity(tint == nil ? 0.15 : 0.3), lineWidth: 1)
-            )
     }
 }
 
@@ -447,15 +414,3 @@ private struct SplitBanner: View {
     }
 }
 
-private struct FilledButton: ButtonStyle {
-    let fill: Color
-    let text: Color
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(text)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(fill))
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
-    }
-}

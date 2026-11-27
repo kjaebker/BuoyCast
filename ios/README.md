@@ -1,8 +1,9 @@
 # BuoyCast for iPhone, iPad and Apple Watch
 
-A companion app for the BuoyCast Pi. It finds the Pi by itself, shows the
-dashboard full screen, and while you row switches to a native workout
-screen (big numbers, a live chart, a buzz at every 500 m). It shows the row
+A fully native companion app for the BuoyCast Pi: everything the web
+dashboard does, in SwiftUI. It finds the Pi by itself, offers to start
+when you begin rowing, and shows a workout screen built for a glance
+between strokes (big numbers, a live chart, a buzz at every 500 m). It shows the row
 on the Lock Screen and in the Dynamic Island, keeps the screen on, and
 sends heart rate from an **Apple Watch** or **AirPods Pro 3** to the rower.
 It can also save each row to **Apple Health** (off until you turn it on).
@@ -40,21 +41,20 @@ Change `project.yml` and run `xcodegen` again.
 
 1. Open BuoyCast. It finds the Pi on your Wi-Fi (or type its address).
 2. Start rowing. When the Pi starts a workout, the app starts the Watch app
-   (or reads AirPods on its own) and the dashboard's heart badge shows where
-   the heart rate is coming from.
+   (or reads AirPods on its own) and the heart rate tile shows where the
+   heart rate is coming from.
 3. When the workout ends, the Watch workout ends too. It's saved to Apple
    Health only if **Save rows to Apple Health** is on.
 
-While a workout runs, the app shows its own workout screen with Pause and
-End. The grid button at the top right switches to the web dashboard, and
-the **Workout view** pill switches back. After the row, the dashboard's
-completion screen takes over as usual.
+While a workout runs you get Pause and End; afterwards a summary with a
+chart, where the workout was sent, and the Strava upload. Past rows are
+under **Workout history**.
 
-App settings (Apple Health, Watch / AirPods, the workout screen, the Lock
-Screen live activity, which rower) are under the
-dashboard's **Settings → App settings**. Whether Apple heart rate or a TICKR
-wins when both are sending is the **Preferred heart rate** setting on the
-same page; that one is stored on the Pi.
+**Settings** (the gear) has everything: this device (Watch / AirPods, Apple
+Health, the Lock Screen live activity), the Pi's settings (which heart
+rate wins when both are sending, the TICKR, the S4), Strava, the export,
+software updates, logs and restarts. Connecting Strava opens Safari to
+sign in; that's the only web page involved.
 
 **iPad:** works the same, with AirPods heart rate. Apple Watch heart rate
 only reaches the Watch's paired iPhone, so rowing with an iPad and a Watch
@@ -66,8 +66,8 @@ See [docs/ios-app-plan.md](../docs/ios-app-plan.md) for the design and the
 `/ws/hr` contract in [docs/architecture-plan.md](../docs/architecture-plan.md).
 
 ```
-BuoyCast/        iPhone/iPad app: web view, Bonjour, /ws/live + /ws/hr, HealthKit,
-                 native workout screen (Workout/)
+BuoyCast/        iPhone/iPad app: screens (Views/, Workout/), Pi API and
+                 sockets (Pi/), HealthKit (Health/)
 BuoyCastWidgets/ Live Activity (Lock Screen and Dynamic Island)
 BuoyCastWatch/   Watch app: workout session mirrored to the iPhone
 Shared/          Message formats and the workout session wrapper (app + Watch)

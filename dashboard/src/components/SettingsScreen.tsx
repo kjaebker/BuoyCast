@@ -4,12 +4,11 @@
  */
 
 import { useState, useEffect } from "react";
-import { ArrowLeft, Wifi, WifiOff, Heart, HeartOff, UploadCloud, Upload, RefreshCw, RotateCcw, Download, CheckCircle2, AlertCircle, Activity, Send, Watch, Smartphone, ChevronRight } from "lucide-react";
+import { ArrowLeft, Wifi, WifiOff, Heart, HeartOff, UploadCloud, Upload, RefreshCw, RotateCcw, Download, CheckCircle2, AlertCircle, Activity, Send, Watch } from "lucide-react";
 import { cn } from "@/lib/utils";
 import * as api from "@/lib/api";
 import { exportConfigured, stravaConfigured } from "@/lib/integrations";
 import { HR_SOURCE_LABEL } from "@/lib/format";
-import { inNativeApp, openNativeSettings } from "@/lib/nativeApp";
 import type { SystemStatus, StravaStatus, AppSettings, UpdateInfo, ExportInfo, PreferredHRSource } from "@/types";
 
 const PREFERRED_HR_OPTIONS: { value: PreferredHRSource; label: string }[] = [
@@ -186,23 +185,6 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
 
       <div className="relative z-10 flex-1 overflow-auto px-4 pb-8 pt-6">
         <div className="mx-auto max-w-2xl space-y-7">
-          {/* The iPhone/iPad app's own settings, only inside the app */}
-          {inNativeApp() && (
-          <section>
-            <h2 className="mb-3 text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              This Device
-            </h2>
-            <SettingCard
-              icon={<Smartphone className="h-5 w-5" />}
-              iconTone="primary"
-              title="App settings"
-              subtitle="Apple Health · Watch / AirPods · Rower"
-              action={<ChevronRight className="h-5 w-5 text-muted-foreground" />}
-              onClick={openNativeSettings}
-            />
-          </section>
-          )}
-
           {/* S4 Monitor */}
           <section>
             <h2 className="mb-3 text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">

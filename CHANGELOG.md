@@ -14,13 +14,12 @@ can include breaking changes; they're called out below.
 - A "Preferred heart rate" choice in Settings: Watch / AirPods or TICKR.
   The other one takes over when the preferred one goes quiet. Watch /
   AirPods is the default.
-- An iPhone, iPad and Apple Watch app in `ios/`, built from source (see
-  `ios/README.md`). It shows the dashboard full screen, keeps the screen
-  on while rowing, relays Watch/AirPods heart rate and can save rows to
-  Apple Health (off until you turn it on). While rowing it shows a native
-  workout screen with a live chart and a buzz at every 500 m split, and a
-  Live Activity on the Lock Screen and in the Dynamic Island. Inside the
-  app, the dashboard's Settings has an "App settings" entry.
+- A fully native iPhone, iPad and Apple Watch app in `ios/`, built from
+  source (see `ios/README.md`). Everything the web dashboard does, plus:
+  Watch/AirPods heart rate, saving rows to Apple Health (off until you
+  turn it on), a workout screen with a live chart and a buzz at every
+  500 m split, a Live Activity on the Lock Screen and in the Dynamic
+  Island, and keeping the screen on while rowing.
 - The Pi advertises itself over Bonjour (`_buoycast._tcp`) so the app can
   find it without typing an address.
 

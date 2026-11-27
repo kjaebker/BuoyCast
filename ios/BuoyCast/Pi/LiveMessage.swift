@@ -40,6 +40,8 @@ struct LiveMetrics: Decodable, Equatable, Sendable {
 enum LiveEvent: Equatable, Sendable {
     case workoutState(PiWorkoutState)
     case metrics(LiveMetrics)
+    case s4Connected(Bool)
+    case tickrConnected(Bool)
 }
 
 enum LiveMessage {
@@ -51,6 +53,9 @@ enum LiveMessage {
         case "workout_started", "workout_resumed": return .workoutState(.active)
         case "workout_paused": return .workoutState(.paused)
         case "workout_ended": return .workoutState(.summary)
+        case "s4_status", "tickr_status":
+            guard let connected = (obj["data"] as? [String: Any])?["connected"] as? Bool else { return nil }
+            return type == "s4_status" ? .s4Connected(connected) : .tickrConnected(connected)
         case "metrics_update":
             guard let dataObj = obj["data"],
                   let raw = try? JSONSerialization.data(withJSONObject: dataObj),
@@ -59,11 +64,4 @@ enum LiveMessage {
         default: return nil
         }
     }
-}
-
-/// The part of `GET /api/status` the app reads.
-struct PiStatus: Decodable, Sendable {
-    let workoutState: PiWorkoutState
-
-    enum CodingKeys: String, CodingKey { case workoutState = "workout_state" }
 }

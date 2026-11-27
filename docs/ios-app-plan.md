@@ -36,21 +36,26 @@ What it adds over the web dashboard:
 4. **Later, optionally:** a Live Activity on the Lock Screen and Dynamic
    Island, and native SwiftUI versions of individual screens.
 
-## Approach: a native shell around the existing dashboard
+## Approach: fully native
 
-The iPhone/iPad app is a SwiftUI app whose main view is a `WKWebView`
-showing the dashboard the Pi already serves. Native code handles only what
-the web can't: discovery, keep-awake, the Watch link, HealthKit.
+Decided 2026-11-26: the app has no web content. Every screen is SwiftUI,
+talking to the Pi's REST API and WebSockets directly: home (status, live
+numbers, unfinished-workout banner, the "Rowing detected" countdown),
+the live workout screen, the completion screen (summary, chart, export
+status, Strava upload), workout history with details, and one Settings
+screen covering this device, the Pi's settings, Strava, export, software
+updates, logs and restarts.
 
-Why not rewrite the UI in SwiftUI:
-- The dashboard already works on iPhone and iPad and gets fixed in one
-  place. A full rewrite means every feature ships twice and `types.ts`
-  gets a Swift twin to keep in sync.
-- The things a native app is good at here are all below the UI.
+The first version wrapped the web dashboard in a `WKWebView`. It was
+dropped because a native app should feel native end to end, and the
+screens the app needs most (the workout screen, the Live Activity) were
+native already. The web dashboard stays for browsers on any device.
 
-The shell does not have to stay a shell. Any one screen can later be
-rebuilt in SwiftUI and shown instead of the web view while the rest stays
-web (see "Phase 5").
+The cost: features land twice, and the Swift models in
+`ios/BuoyCast/Pi/PiModels.swift` must follow the Pi's API like
+`dashboard/src/types.ts` does. The only page that opens outside the app is
+Strava's sign-in, in Safari, because Strava's OAuth redirect goes to the
+Pi.
 
 ## How the pieces talk
 
@@ -61,9 +66,8 @@ HKWorkoutSession  ──HR──▶   mirrored session   ──WS /ws/hr──�
 (indoor rowing)   ◀─────    (watchOS mirroring)               (METRICS_UPDATE, HR only)
                             — or —
 AirPods Pro 3     ──HR──▶   local HKWorkoutSession ──WS /ws/hr──▶ (same)
-                            WKWebView  ◀──── HTTP + WS /ws/live ────  dashboard + live data
-                            native WS client ◀── WS /ws/live ──  workout state for keep-awake,
-                                                                 Watch start/stop, Health totals
+                            SwiftUI screens ◀── HTTP /api/* ──── workouts, settings, control
+                            live client ◀────── WS /ws/live ──── metrics, workout state
 ```
 
 - **Watch → iPhone:** watchOS workout mirroring
@@ -78,8 +82,8 @@ AirPods Pro 3     ──HR──▶   local HKWorkoutSession ──WS /ws/hr─�
   into an HR-only `RowingMetrics` on `METRICS_UPDATE`, the same shape the
   TICKR reader publishes, so the merger, the staleness rule (5 seconds in `merger.py`) and
   everything downstream work unchanged.
-- **Pi → iPhone:** the app opens its own `/ws/live` connection (separate
-  from the web view's) to follow workout state.
+- **Pi → iPhone:** the app's `/ws/live` connection carries live metrics
+  and workout state; everything else is the REST API.
 
 ## Phases
 
@@ -112,8 +116,8 @@ AirPods Pro 3     ──HR──▶   local HKWorkoutSession ──WS /ws/hr─�
 - Targets: iOS/iPadOS 27+ app (iPhone and iPad), watchOS 26+ app.
 - On first launch: browse for `_buoycast._tcp`; manual host entry as a
   fallback. Remember the Pi.
-- `WKWebView` full screen on the dashboard, with pull-to-reload and a
-  native "can't reach BuoyCast" screen.
+- Native screens for everything the web dashboard does (see "Approach").
+  At first this was a `WKWebView` on the dashboard; replaced the same day.
 - Keep the screen on (`UIApplication.shared.isIdleTimerDisabled`) while
   the workout is ACTIVE or PAUSED, driven by the native `/ws/live`
   connection.
@@ -182,15 +186,14 @@ live workout screen is the likely candidate: SwiftUI Charts, haptics on
 splits, smoother animation. Settings, history and Strava setup would stay
 web.
 - **Built:** the live workout screen (`BuoyCast/Workout/WorkoutScreen.swift`).
-  It replaces the web view while the Pi is ACTIVE or PAUSED: big pace,
+  It's shown while the Pi is ACTIVE or PAUSED: big pace,
   time and distance, tiles for stroke rate, power and heart rate (with its
   source), a Swift Charts graph of the last five minutes (heart, stroke or
   power), pause/resume and end (via `POST /api/workout/...`), and a banner
   plus haptic at every 500 m split. iPad portrait is one column with the
-  chart and splits sharing the bottom; landscape is two columns. A button
-  switches to the web dashboard mid-workout and a pill switches back. The
-  completion screen, history and settings stay web. A setting turns the
-  native screen off.
+  chart and splits sharing the bottom; landscape is two columns. Since the
+  app went fully native, the completion screen, history and settings are
+  SwiftUI too.
 
 ## Decisions (2026-11-26)
 
@@ -199,10 +202,12 @@ web.
 2. **Duplicates:** every destination (Apple Health, Strava, HTTP export)
    is its own opt-in switch. No automatic de-duplication.
 3. **Minimum versions:** iOS/iPadOS 27, watchOS 26.
-4. **iPad:** a full client: dashboard, keep-awake, and AirPods HR through
+4. **iPad:** a full client: all screens, keep-awake, and AirPods HR through
    its own workout session. Watch HR needs the paired iPhone nearby,
    because mirroring can't reach an iPad. The TICKR works with any device,
    since the Pi reads it directly.
+5. **No web in the app:** every screen is native; the web dashboard stays
+   for browsers.
 
 ## Open questions
 

@@ -11,6 +11,7 @@ struct BuoyCastApp: App {
                 .environmentObject(model.prefs)
                 .environmentObject(model.heartRate)
                 .preferredColorScheme(.dark)
+                .tint(Theme.primary)
         }
     }
 }

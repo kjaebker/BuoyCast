@@ -16,6 +16,8 @@ final class LiveSocket {
     var onEvent: ((LiveEvent) -> Void)?
     /// Called on the main queue: true once connected, false when it drops.
     var onConnected: ((Bool) -> Void)?
+    /// Called on the main queue with `/api/status` after every (re)connect.
+    var onStatus: ((PiSystemStatus) -> Void)?
 
     init(base: URL, session: URLSession = .shared) {
         self.base = base
@@ -54,9 +56,10 @@ final class LiveSocket {
     private func readStatus() {
         let url = base.appending(path: "api/status")
         session.dataTask(with: url) { [weak self] data, _, _ in
-            guard let data, let status = try? JSONDecoder().decode(PiStatus.self, from: data) else { return }
+            guard let data, let status = try? PiAPI.decoder.decode(PiSystemStatus.self, from: data) else { return }
             DispatchQueue.main.async {
                 self?.onConnected?(true)
+                self?.onStatus?(status)
                 self?.onEvent?(.workoutState(status.workoutState))
             }
         }.resume()

@@ -102,9 +102,11 @@ final class LiveMessageTests: XCTestCase {
         XCTAssertNil(LiveMessage.parse("not json"))
     }
 
-    func testStatusDecodes() throws {
-        let json = #"{"workout_state":"PAUSED","s4_connected":true}"#.data(using: .utf8)!
-        XCTAssertEqual(try JSONDecoder().decode(PiStatus.self, from: json).workoutState, .paused)
+    func testDeviceStatus() {
+        XCTAssertEqual(LiveMessage.parse(#"{"type":"s4_status","data":{"connected":true,"paused":false}}"#),
+                       .s4Connected(true))
+        XCTAssertEqual(LiveMessage.parse(#"{"type":"tickr_status","data":{"connected":false,"paused":true}}"#),
+                       .tickrConnected(false))
     }
 }
 
