@@ -5,21 +5,27 @@ Status: proposal, not started. Nothing here is built yet.
 ## Goal
 
 A native companion app for people who row with an iPhone or iPad on the
-rower and an Apple Watch on their wrist. It is not going to the App Store:
+rower and an Apple Watch on their wrist or AirPods Pro 3 in their ears. It is not going to the App Store:
 anyone who wants it builds it from this repo with their own Apple developer
 account.
 
 What it adds over the web dashboard:
 
-1. **Apple Watch as the heart-rate source.** The Watch does not broadcast
-   heart rate over Bluetooth the way the TICKR does, so the Pi cannot read
-   it. The Watch app runs a workout, sends HR to the iPhone, and the iPhone
-   forwards it to the Pi. From there it flows through the normal path:
-   merger, recorder, FIT file, Strava, HTTP export. The chest strap becomes
-   optional.
-2. **Apple Health and Activity rings.** The Watch records an indoor rowing
-   workout with real HR. At the end, BuoyCast's distance and calories are
-   added to it.
+1. **Apple Watch or AirPods Pro 3 as the heart-rate source.** Neither
+   broadcasts heart rate over Bluetooth the way the TICKR does, so the Pi
+   cannot read them. The app gets HR from HealthKit and forwards it to the
+   Pi. From there it flows through the normal path: merger, recorder, FIT
+   file, Strava, HTTP export. The chest strap becomes optional; in
+   practice it is the rarely used backup.
+   - **Watch:** the Watch app runs a workout and mirrors it to the iPhone.
+   - **AirPods Pro 3:** the iPhone or iPad runs the workout session itself
+     (`HKWorkoutSession` on iOS/iPadOS, available since 26). Apple says
+     AirPods Pro 3 HR works in "supported third-party apps" during
+     workouts; confirm with a prototype that a third-party session gets
+     live HR samples (Phase 2). AirPods give HR only, no HRV.
+2. **Apple Health and Activity rings (opt-in).** If Apple Health is
+   turned on in the app's settings, the workout is saved to Health with
+   real HR, and BuoyCast's distance and calories are added at the end.
 3. **Reliable keep-awake and zero setup.** The app keeps the screen on with
    `isIdleTimerDisabled` and finds the Pi over Bonjour, with no URL to type.
 4. **Later, optionally:** a Live Activity on the Lock Screen and Dynamic
@@ -48,6 +54,8 @@ Apple Watch                 iPhone / iPad app                 Pi (BuoyCast)
 ───────────                 ─────────────────                 ─────────────
 HKWorkoutSession  ──HR──▶   mirrored session   ──WS /ws/hr──▶ HR ingest ──▶ event bus
 (indoor rowing)   ◀─────    (watchOS mirroring)               (METRICS_UPDATE, HR only)
+                            — or —
+AirPods Pro 3     ──HR──▶   local HKWorkoutSession ──WS /ws/hr──▶ (same)
                             WKWebView  ◀──── HTTP + WS /ws/live ────  dashboard + live data
                             native WS client ◀── WS /ws/live ──  workout state for keep-awake,
                                                                  Watch start/stop, Health totals
@@ -56,7 +64,11 @@ HKWorkoutSession  ──HR──▶   mirrored session   ──WS /ws/hr──�
 - **Watch → iPhone:** watchOS workout mirroring
   (`HKWorkoutSession.startMirroringToCompanionDevice()` and
   `sendToRemoteWorkoutSession(data:)`). It is built for exactly this, and
-  iOS launches the iPhone app in the background to receive it.
+  iOS launches the iPhone app in the background to receive it. Mirroring
+  only reaches the Watch's paired iPhone, never an iPad.
+- **AirPods → iPhone or iPad:** the app runs its own `HKWorkoutSession`
+  and `HKLiveWorkoutBuilder` and reads heart rate from the builder. If both
+  the Watch and AirPods are worn, iOS picks the more accurate one itself.
 - **iPhone → Pi:** a new WebSocket, `/ws/hr`. The Pi turns each sample
   into an HR-only `RowingMetrics` on `METRICS_UPDATE`, the same shape the
   TICKR reader publishes, so the merger, the 3-second staleness rule and
@@ -78,11 +90,12 @@ HKWorkoutSession  ──HR──▶   mirrored session   ──WS /ws/hr──�
   - The cross-site guard already allows clients that send no `Origin`
     header (native apps), and rejects browser pages from other sites.
     Add tests for `/ws/hr` with and without `Origin`.
-- **Choosing between HR sources.** If the TICKR and the Watch are both
-  sending: prefer one (configurable, default TICKR because it reads more
-  steadily during rowing) and fall back to the other when the preferred one
-  goes stale. `/api/status` gains `hr_source`; the dashboard's heart badge
-  shows "Watch" or "TICKR".
+- **Choosing between HR sources.** A toggle in Settings picks the
+  preferred source: "Apple (Watch / AirPods)" or "TICKR". The default is
+  Apple, since that is what's usually worn. The other source is the
+  fallback when the preferred one goes stale (3-second rule). Stored on
+  the Pi as `heart_rate.preferred_source`. `/api/status` gains `hr_source`;
+  the dashboard's heart badge shows "Watch", "AirPods" or "TICKR".
 - **Docs:** add the `/ws/hr` contract to `docs/architecture-plan.md`.
 
 ### Phase 1: iPhone/iPad shell
@@ -91,7 +104,7 @@ HKWorkoutSession  ──HR──▶   mirrored session   ──WS /ws/hr──�
   committed `.xcodeproj`, so the project file doesn't churn in diffs and
   people building it set their team and bundle ID in one local
   `Local.xcconfig` (git-ignored, with a `.example`).
-- Targets: iOS 18+ app (iPhone and iPad), watchOS 11+ app.
+- Targets: iOS/iPadOS 27+ app (iPhone and iPad), watchOS 26+ app.
 - On first launch: browse for `_buoycast._tcp`; manual host entry as a
   fallback. Remember the Pi.
 - `WKWebView` full screen on the dashboard, with pull-to-reload and a
@@ -104,7 +117,12 @@ HKWorkoutSession  ──HR──▶   mirrored session   ──WS /ws/hr──�
 - `ios/README.md`: how to build and install from Xcode, and that apps
   installed this way need reinstalling once a year (paid account).
 
-### Phase 2: Apple Watch heart rate
+### Phase 2: Apple Watch and AirPods heart rate
+
+Start with a throwaway prototype: an iPhone `HKWorkoutSession` with
+AirPods Pro 3 in, checking that live HR samples arrive about once a
+second. That result decides whether AirPods is a supported source or only
+a "maybe".
 
 - Watch app with one screen: HR, elapsed time, and a status line
   ("Sending to BuoyCast").
@@ -115,18 +133,24 @@ HKWorkoutSession  ──HR──▶   mirrored session   ──WS /ws/hr──�
 - The Watch runs `HKWorkoutSession` + `HKLiveWorkoutBuilder`
   (`.rowing`, `.indoor`), mirrors to the iPhone, and sends HR about once a
   second. The iPhone forwards it to `/ws/hr`.
+- Without a Watch (or on an iPad), the app starts its own indoor rowing
+  `HKWorkoutSession` and forwards AirPods HR the same way.
 - Pause, resume and end follow the Pi's workout state.
 
-### Phase 3: Apple Health finish
+### Phase 3: Apple Health finish (opt-in)
 
-- When the Pi ends the workout, the iPhone sends the final distance and
-  calories to the Watch, which adds them to the builder and saves the
-  workout. Use rowing distance if the SDK has a rowing-specific distance
-  type (check for `distanceRowing` in iOS 18 / watchOS 11); otherwise save
-  the workout without distance.
-- Decide how to avoid **duplicate workouts**: BuoyCast already uploads to
-  Strava and exports over HTTP, and Apple Health may also sync to Strava
-  or other apps. See open questions.
+- **Destinations are opt-in, one switch each.** The app's settings get an
+  "Save to Apple Health" switch, off until you turn it on (it's what
+  asks for HealthKit write permission). Strava is already opt-in: nothing
+  uploads until you connect it. HTTP export is on only when a URL is set.
+  Use the ones you want; that is the whole duplicate story.
+- With Health off, the workout session still runs for HR, but it's
+  discarded at the end instead of saved.
+- With Health on, when the Pi ends the workout the app adds the final
+  distance and calories to the builder and saves it (on the Watch if the
+  Watch ran the session, otherwise on the iPhone/iPad). Use rowing
+  distance if the SDK has a rowing-specific distance type (check for
+  `distanceRowing`); otherwise save the workout without distance.
 
 ### Phase 4 (optional): Live Activity
 
@@ -143,17 +167,22 @@ live workout screen is the likely candidate: SwiftUI Charts, haptics on
 splits, smoother animation. Settings, history and Strava setup would stay
 web.
 
+## Decisions (2026-11-26)
+
+1. **HR source:** a Settings toggle between Apple (Watch / AirPods) and
+   TICKR, default Apple; the other is the fallback.
+2. **Duplicates:** every destination (Apple Health, Strava, HTTP export)
+   is its own opt-in switch. No automatic de-duplication.
+3. **Minimum versions:** iOS/iPadOS 27, watchOS 26.
+4. **iPad:** a full client: dashboard, keep-awake, and AirPods HR through
+   its own workout session. Watch HR needs the paired iPhone nearby,
+   because mirroring can't reach an iPad. The TICKR works with any device,
+   since the Pi reads it directly.
+
 ## Open questions
 
-1. **HR source preference** when both TICKR and Watch are connected:
-   default TICKR, or Watch?
-2. **Duplicates:** if Apple Health syncs to Strava (or your Training
-   database imports Apple Health), the same row could appear twice. Options:
-   skip saving to Health, save to Health but turn off BuoyCast's Strava
-   upload, or rely on downstream de-duplication.
-3. **Minimum versions:** iOS 18 / watchOS 11 is assumed. OK?
-4. **iPad:** should the iPad also work as the Watch relay, or only the
-   iPhone? (Watch mirroring only reaches the paired iPhone.)
+1. Do third-party iOS workout sessions get live AirPods Pro 3 HR? Settled
+   by the Phase 2 prototype.
 
 ## Testing
 
