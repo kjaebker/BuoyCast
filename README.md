@@ -23,7 +23,12 @@ server when you finish.
   and it runs full screen and keeps the display awake. Big numbers you can read
   mid-stroke.
 - **Heart rate** from a Bluetooth chest strap (tested with the Wahoo TICKR),
-  shown live and charted against stroke rate.
+  or from an Apple Watch or AirPods Pro 3 through the iPhone app, shown live
+  and charted against stroke rate.
+- **iPhone, iPad and Apple Watch app** ([ios/](ios/README.md)): finds the Pi
+  by itself, keeps the screen on, relays Watch/AirPods heart rate and can
+  save rows to Apple Health. Built from source with your own developer
+  account.
 - **Hands-free workouts:** notices when you start rowing and offers to start
   a workout, pauses when you stop, resumes on your next stroke, and offers
   to end after a long break.
@@ -79,6 +84,8 @@ are under **Settings** (the gear icon).
 |---|---|---|
 | **Your own server** | ✅ | `[export]` in the config. See [docs/export.md](docs/export.md) for setup and the request format. |
 | **Strava** | ✅ | Needs your own Strava API application. See the [setup guide](docs/setup.md#strava). |
+| **Apple Watch / AirPods Pro 3** | 🧪 | Heart rate through the [iPhone app](ios/README.md). Not yet tested on real devices. |
+| **Apple Health** | 🧪 | Opt-in in the [iPhone app](ios/README.md). |
 | **Heart-rate straps** | ✅ | Standard Bluetooth heart-rate profile. Tested with the Wahoo TICKR. |
 | **Peloton app** | ✅ | Pair from inside a Rowing class in the Peloton app (App+ or All-Access): **Connect a Bluetooth Device** → **BuoyCast**. See [hardware checklist §3](docs/hardware-checklist.md#3--ftms-ble-broadcast-to-peloton) if it doesn't show up. |
 
@@ -151,6 +158,7 @@ from scripts on your network. Live metrics stream over the WebSocket at
 | [HTTP export](docs/export.md) | Sending workouts to your own server, and the request format for receivers |
 | [Hardware checklist](docs/hardware-checklist.md) | Step-by-step checks on a real Pi, S4, strap and Peloton |
 | [S4 protocol](docs/s4-protocol.md) | Notes on the WaterRower S4 USB serial protocol |
+| [iPhone app](ios/README.md) | Building and installing the iPhone, iPad and Apple Watch app |
 | [Architecture](docs/architecture-plan.md) | The original design: data models, event bus, Bluetooth, database |
 
 ## License

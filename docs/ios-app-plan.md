@@ -1,6 +1,8 @@
 # iPhone, iPad and Apple Watch app: plan
 
-Status: Phase 0 (Pi side) built; Phases 1–3 (Swift) in progress.
+Status: Phases 0–3 built (2026-11-26). The Pi side is tested; the app
+builds and its unit tests pass, but Watch/AirPods heart rate and Apple
+Health saving haven't been tried on real devices yet. Phases 4–5 not started.
 
 ## Goal
 
@@ -25,7 +27,7 @@ What it adds over the web dashboard:
      live HR samples (Phase 2). AirPods give HR only, no HRV.
 2. **Apple Health and Activity rings (opt-in).** If Apple Health is
    turned on in the app's settings, the workout is saved to Health with
-   real HR, and BuoyCast's distance and calories are added at the end.
+   real HR, and BuoyCast's distance is added at the end.
 3. **Reliable keep-awake and zero setup.** The app keeps the screen on with
    `isIdleTimerDisabled` and finds the Pi over Bonjour, with no URL to type.
 4. **Later, optionally:** a Live Activity on the Lock Screen and Dynamic
@@ -147,7 +149,8 @@ a "maybe".
 - With Health off, the workout session still runs for HR, but it's
   discarded at the end instead of saved.
 - With Health on, when the Pi ends the workout the app adds the final
-  distance and calories to the builder and saves it (on the Watch if the
+  distance to the builder (calories come from the Watch/iPhone's own
+  heart-rate estimate, so they aren't counted twice) and saves it (on the Watch if the
   Watch ran the session, otherwise on the iPhone/iPad). Use rowing
   distance if the SDK has a rowing-specific distance type (check for
   `distanceRowing`); otherwise save the workout without distance.

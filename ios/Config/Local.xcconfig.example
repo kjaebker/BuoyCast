@@ -1,0 +1,8 @@
+// Copy to Local.xcconfig and fill in. Git ignores Local.xcconfig.
+
+// Your Apple developer Team ID (Xcode → Settings → Accounts, or
+// developer.apple.com → Membership details).
+BUOYCAST_TEAM = ABCDE12345
+
+// A reverse-DNS prefix you own; the app becomes <prefix>.BuoyCast.
+BUNDLE_ID_PREFIX = com.yourname

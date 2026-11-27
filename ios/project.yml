@@ -1,0 +1,105 @@
+# XcodeGen spec: run `xcodegen` in this directory to create BuoyCast.xcodeproj.
+# The .xcodeproj is generated and git-ignored; edit this file instead.
+name: BuoyCast
+options:
+  bundleIdPrefix: $(BUNDLE_ID_PREFIX)
+  deploymentTarget:
+    iOS: "27.0"
+    watchOS: "26.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.4.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: $(BUOYCAST_TEAM)
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  BuoyCast:
+    type: application
+    platform: iOS
+    sources:
+      - BuoyCast
+      - Shared
+    dependencies:
+      - target: BuoyCastWatch
+    entitlements:
+      path: BuoyCast/BuoyCast.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    info:
+      path: BuoyCast/Info.plist
+      properties:
+        CFBundleDisplayName: BuoyCast
+        UILaunchScreen: {}
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations:
+          [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad:
+          [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [workout-processing]
+        NSBonjourServices: [_buoycast._tcp]
+        NSLocalNetworkUsageDescription: BuoyCast looks for your rower's Raspberry Pi on your home network.
+        NSHealthShareUsageDescription: BuoyCast reads heart rate from your Apple Watch or AirPods during a row and sends it to your rower.
+        NSHealthUpdateUsageDescription: BuoyCast saves your rows to Apple Health when you turn that on in its settings.
+        # The Pi serves plain HTTP on the home network, at an IP address, a
+        # .local name, or a host you list in [server] allowed_hosts.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).BuoyCast
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  BuoyCastWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - BuoyCastWatch
+      - Shared
+    entitlements:
+      path: BuoyCastWatch/BuoyCastWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    info:
+      path: BuoyCastWatch/Info.plist
+      properties:
+        CFBundleDisplayName: BuoyCast
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: $(BUNDLE_ID_PREFIX).BuoyCast
+        WKBackgroundModes: [workout-processing]
+        NSHealthShareUsageDescription: BuoyCast reads your heart rate during a row and sends it to your iPhone.
+        NSHealthUpdateUsageDescription: BuoyCast records your row as a workout.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).BuoyCast.watchkitapp
+
+  BuoyCastTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - BuoyCastTests
+    dependencies:
+      - target: BuoyCast
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).BuoyCastTests
+        GENERATE_INFOPLIST_FILE: true
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/BuoyCast.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/BuoyCast
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  BuoyCast:
+    build:
+      targets:
+        BuoyCast: all
+        BuoyCastTests: [test]
+    test:
+      targets: [BuoyCastTests]
