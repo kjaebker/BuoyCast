@@ -25,8 +25,10 @@ targets:
     sources:
       - BuoyCast
       - Shared
+      - ActivityShared
     dependencies:
       - target: BuoyCastWatch
+      - target: BuoyCastWidgets
     entitlements:
       path: BuoyCast/BuoyCast.entitlements
       properties:
@@ -43,6 +45,7 @@ targets:
         UISupportedInterfaceOrientations~ipad:
           [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [workout-processing]
+        NSSupportsLiveActivities: true
         NSBonjourServices: [_buoycast._tcp]
         NSLocalNetworkUsageDescription: BuoyCast looks for your rower's Raspberry Pi on your home network.
         NSHealthShareUsageDescription: BuoyCast reads heart rate from your Apple Watch or AirPods during a row and sends it to your rower.
@@ -55,6 +58,23 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).BuoyCast
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  BuoyCastWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - BuoyCastWidgets
+      - ActivityShared
+    info:
+      path: BuoyCastWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: BuoyCast
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).BuoyCast.Widgets
         TARGETED_DEVICE_FAMILY: "1,2"
 
   BuoyCastWatch:

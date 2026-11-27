@@ -17,8 +17,10 @@ can include breaking changes; they're called out below.
 - An iPhone, iPad and Apple Watch app in `ios/`, built from source (see
   `ios/README.md`). It shows the dashboard full screen, keeps the screen
   on while rowing, relays Watch/AirPods heart rate and can save rows to
-  Apple Health (off until you turn it on). Inside the app, the dashboard's
-  Settings has an "App settings" entry.
+  Apple Health (off until you turn it on). While rowing it shows a native
+  workout screen with a live chart and a buzz at every 500 m split, and a
+  Live Activity on the Lock Screen and in the Dynamic Island. Inside the
+  app, the dashboard's Settings has an "App settings" entry.
 - The Pi advertises itself over Bonjour (`_buoycast._tcp`) so the app can
   find it without typing an address.
 

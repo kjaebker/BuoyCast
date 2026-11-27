@@ -35,6 +35,17 @@ struct AppSettingsView: View {
                     Text("Off: nothing is saved to Health. If Strava also imports from Apple Health, turn this or BuoyCast's Strava upload off to avoid the same row twice.")
                 }
 
+                Section {
+                    Toggle("Native workout screen", isOn: $prefs.nativeWorkoutScreen)
+                        .frame(minHeight: 48)
+                    Toggle("Lock Screen live activity", isOn: $prefs.liveActivity)
+                        .frame(minHeight: 48)
+                } header: {
+                    Text("While rowing")
+                } footer: {
+                    Text("The native screen has bigger numbers, a live chart and a buzz at every 500 m. You can switch to the dashboard mid-row. The live activity shows pace, time and heart rate on the Lock Screen and in the Dynamic Island.")
+                }
+
                 Section("Rower") {
                     LabeledContent("Address", value: prefs.piURL?.absoluteString ?? "None")
                     LabeledContent("Connection", value: model.piConnected ? "Connected" : "Reconnecting…")

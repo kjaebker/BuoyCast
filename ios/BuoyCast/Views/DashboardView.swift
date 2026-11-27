@@ -5,6 +5,7 @@ import WebKit
 struct DashboardView: View {
     let url: URL
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var prefs: Preferences
     @State private var loadError: String?
     @State private var reloadToken = 0
 
@@ -17,12 +18,44 @@ struct DashboardView: View {
             .ignoresSafeArea(.container, edges: .bottom)
             .opacity(loadError == nil ? 1 : 0)
 
-            if let loadError {
+            if let loadError, !model.showNativeWorkout {
                 UnreachableView(url: url, detail: loadError) {
                     self.loadError = nil
                     reloadToken += 1
                 }
             }
+
+            // The web view stays loaded underneath, so switching is instant.
+            if model.showNativeWorkout {
+                WorkoutScreen()
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            } else if prefs.nativeWorkoutScreen && model.workoutState.isRunning {
+                BackToWorkoutButton {
+                    withAnimation(.snappy) { model.showWebDuringWorkout = false }
+                }
+            }
+        }
+        .animation(.snappy, value: model.showNativeWorkout)
+    }
+}
+
+/// Shown over the web dashboard mid-workout, after "Show dashboard".
+private struct BackToWorkoutButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        VStack {
+            Button(action: action) {
+                Label("Workout view", systemImage: "figure.rower")
+                    .font(.headline)
+                    .padding(.horizontal, 20)
+                    .frame(minHeight: 48)
+                    .background(Capsule().fill(Theme.primary))
+                    .foregroundStyle(Theme.background)
+                    .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
+            }
+            .padding(.top, 64)
+            Spacer()
         }
     }
 }

@@ -10,11 +10,36 @@ enum PiWorkoutState: String, Codable, Sendable {
     var isRunning: Bool { self == .active || self == .paused }
 }
 
+/// One `metrics_update` from the Pi (src/models.py RowingMetrics, merged).
+/// Counters are relative to the current workout.
+struct LiveMetrics: Decodable, Equatable, Sendable {
+    var elapsedSeconds: Int?
+    var distanceM: Double?
+    var paceSPer500m: Double?
+    var strokeRate: Double?
+    var strokeCount: Int?
+    var powerWatts: Double?
+    var calories: Int?
+    var heartRateBpm: Int?
+    var hrSource: String?
+
+    enum CodingKeys: String, CodingKey {
+        case elapsedSeconds = "elapsed_seconds"
+        case distanceM = "distance_m"
+        case paceSPer500m = "pace_s_per_500m"
+        case strokeRate = "stroke_rate"
+        case strokeCount = "stroke_count"
+        case powerWatts = "power_watts"
+        case calories
+        case heartRateBpm = "heart_rate_bpm"
+        case hrSource = "hr_source"
+    }
+}
+
 /// What the app needs from the Pi's `WS /ws/live` stream.
 enum LiveEvent: Equatable, Sendable {
     case workoutState(PiWorkoutState)
-    /// Distance rowed in the current workout, from `metrics_update`.
-    case distance(Double)
+    case metrics(LiveMetrics)
 }
 
 enum LiveMessage {
@@ -27,8 +52,10 @@ enum LiveMessage {
         case "workout_paused": return .workoutState(.paused)
         case "workout_ended": return .workoutState(.summary)
         case "metrics_update":
-            guard let d = (obj["data"] as? [String: Any])?["distance_m"] as? Double else { return nil }
-            return .distance(d)
+            guard let dataObj = obj["data"],
+                  let raw = try? JSONSerialization.data(withJSONObject: dataObj),
+                  let m = try? JSONDecoder().decode(LiveMetrics.self, from: raw) else { return nil }
+            return .metrics(m)
         default: return nil
         }
     }

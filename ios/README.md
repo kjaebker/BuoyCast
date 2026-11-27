@@ -1,9 +1,11 @@
 # BuoyCast for iPhone, iPad and Apple Watch
 
-A companion app for the BuoyCast Pi. It shows the dashboard full screen,
-keeps the screen on while you row, finds the Pi by itself, and sends heart
-rate from an **Apple Watch** or **AirPods Pro 3** to the rower. It can also
-save each row to **Apple Health** (off until you turn it on).
+A companion app for the BuoyCast Pi. It finds the Pi by itself, shows the
+dashboard full screen, and while you row switches to a native workout
+screen (big numbers, a live chart, a buzz at every 500 m). It shows the row
+on the Lock Screen and in the Dynamic Island, keeps the screen on, and
+sends heart rate from an **Apple Watch** or **AirPods Pro 3** to the rower.
+It can also save each row to **Apple Health** (off until you turn it on).
 
 It isn't on the App Store. You build it from this folder with Xcode and your
 own Apple developer account.
@@ -43,7 +45,13 @@ Change `project.yml` and run `xcodegen` again.
 3. When the workout ends, the Watch workout ends too. It's saved to Apple
    Health only if **Save rows to Apple Health** is on.
 
-App settings (Apple Health, Watch / AirPods, which rower) are under the
+While a workout runs, the app shows its own workout screen with Pause and
+End. The grid button at the top right switches to the web dashboard, and
+the **Workout view** pill switches back. After the row, the dashboard's
+completion screen takes over as usual.
+
+App settings (Apple Health, Watch / AirPods, the workout screen, the Lock
+Screen live activity, which rower) are under the
 dashboard's **Settings → App settings**. Whether Apple heart rate or a TICKR
 wins when both are sending is the **Preferred heart rate** setting on the
 same page; that one is stored on the Pi.
@@ -58,9 +66,12 @@ See [docs/ios-app-plan.md](../docs/ios-app-plan.md) for the design and the
 `/ws/hr` contract in [docs/architecture-plan.md](../docs/architecture-plan.md).
 
 ```
-BuoyCast/        iPhone/iPad app: web view, Bonjour, /ws/live + /ws/hr, HealthKit
+BuoyCast/        iPhone/iPad app: web view, Bonjour, /ws/live + /ws/hr, HealthKit,
+                 native workout screen (Workout/)
+BuoyCastWidgets/ Live Activity (Lock Screen and Dynamic Island)
 BuoyCastWatch/   Watch app: workout session mirrored to the iPhone
-Shared/          Message formats and the workout session wrapper used by both
+Shared/          Message formats and the workout session wrapper (app + Watch)
+ActivityShared/  Live Activity data, views, colours and formatting (app + widget)
 BuoyCastTests/   Unit tests (no HealthKit or network needed)
 ```
 

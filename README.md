@@ -26,8 +26,9 @@ server when you finish.
   or from an Apple Watch or AirPods Pro 3 through the iPhone app, shown live
   and charted against stroke rate.
 - **iPhone, iPad and Apple Watch app** ([ios/](ios/README.md)): finds the Pi
-  by itself, keeps the screen on, relays Watch/AirPods heart rate and can
-  save rows to Apple Health. Built from source with your own developer
+  by itself, keeps the screen on, shows a native workout screen and a Lock
+  Screen live activity, relays Watch/AirPods heart rate and can save rows
+  to Apple Health. Built from source with your own developer
   account.
 - **Hands-free workouts:** notices when you start rowing and offers to start
   a workout, pauses when you stop, resumes on your next stroke, and offers

@@ -27,6 +27,12 @@ final class Preferences: ObservableObject {
     @Published var heartRateDevice: HeartRateDevice {
         didSet { defaults.set(heartRateDevice.rawValue, forKey: "heartRateDevice") }
     }
+    /// Show the native workout screen instead of the web dashboard while rowing.
+    @Published var nativeWorkoutScreen: Bool {
+        didSet { defaults.set(nativeWorkoutScreen, forKey: "nativeWorkoutScreen") }
+    }
+    /// Show the row on the Lock Screen and in the Dynamic Island.
+    @Published var liveActivity: Bool { didSet { defaults.set(liveActivity, forKey: "liveActivity") } }
     /// Off until turned on: each destination is opt-in.
     @Published var saveToHealth: Bool { didSet { defaults.set(saveToHealth, forKey: "saveToHealth") } }
 
@@ -36,5 +42,7 @@ final class Preferences: ObservableObject {
         sendHeartRate = defaults.object(forKey: "sendHeartRate") as? Bool ?? true
         heartRateDevice = defaults.string(forKey: "heartRateDevice").flatMap(HeartRateDevice.init) ?? .automatic
         saveToHealth = defaults.bool(forKey: "saveToHealth")
+        nativeWorkoutScreen = defaults.object(forKey: "nativeWorkoutScreen") as? Bool ?? true
+        liveActivity = defaults.object(forKey: "liveActivity") as? Bool ?? true
     }
 }

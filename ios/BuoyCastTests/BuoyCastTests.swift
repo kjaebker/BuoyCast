@@ -77,14 +77,28 @@ final class LiveMessageTests: XCTestCase {
         XCTAssertEqual(LiveMessage.parse(#"{"type":"workout_ended","data":{}}"#), .workoutState(.summary))
     }
 
-    func testDistanceFromMetrics() {
-        let msg = #"{"type":"metrics_update","data":{"distance_m":1842.5,"heart_rate_bpm":150}}"#
-        XCTAssertEqual(LiveMessage.parse(msg), .distance(1842.5))
+    func testMetrics() {
+        let msg = #"""
+        {"type":"metrics_update","data":{"timestamp":"2026-11-26T12:00:00Z","distance_m":1842.5,
+         "elapsed_seconds":420,"pace_s_per_500m":118.2,"stroke_rate":24.5,"stroke_count":170,
+         "power_watts":187.0,"calories":61,"drive_length_cm":null,"heart_rate_bpm":150,
+         "rr_intervals_ms":null,"hr_source":"watch"}}
+        """#
+        guard case .metrics(let m)? = LiveMessage.parse(msg) else { return XCTFail("not metrics") }
+        XCTAssertEqual(m.distanceM, 1842.5)
+        XCTAssertEqual(m.elapsedSeconds, 420)
+        XCTAssertEqual(m.paceSPer500m, 118.2)
+        XCTAssertEqual(m.heartRateBpm, 150)
+        XCTAssertEqual(m.hrSource, "watch")
+    }
+
+    func testMetricsWithNulls() {
+        let msg = #"{"type":"metrics_update","data":{"distance_m":null,"heart_rate_bpm":null}}"#
+        XCTAssertEqual(LiveMessage.parse(msg), .metrics(LiveMetrics()))
     }
 
     func testIgnoresOtherMessages() {
         XCTAssertNil(LiveMessage.parse(#"{"type":"stroke","data":{"phase":"drive"}}"#))
-        XCTAssertNil(LiveMessage.parse(#"{"type":"metrics_update","data":{"distance_m":null}}"#))
         XCTAssertNil(LiveMessage.parse("not json"))
     }
 

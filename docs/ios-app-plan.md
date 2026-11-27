@@ -1,8 +1,11 @@
 # iPhone, iPad and Apple Watch app: plan
 
-Status: Phases 0–3 built (2026-11-26). The Pi side is tested; the app
-builds and its unit tests pass, but Watch/AirPods heart rate and Apple
-Health saving haven't been tried on real devices yet. Phases 4–5 not started.
+Status: all phases built (2026-11-26). The Pi side is tested; the app
+builds, its unit tests pass, and the screens were checked in the Simulator
+against `--simulate`. Not yet tried on real devices: Watch/AirPods heart
+rate, Apple Health saving, and the Live Activity on the Lock Screen and in
+the Dynamic Island (the Simulator suspends the app in the background
+without a HealthKit session).
 
 ## Goal
 
@@ -162,6 +165,15 @@ a "maybe".
   is running. During a Watch workout the mirrored session should keep the
   iPhone app alive; without the Watch it may stop updating once the phone
   locks. Prototype before committing to it.
+- **Built:** a WidgetKit extension (`BuoyCastWidgets`) with Lock Screen,
+  compact, minimal and expanded Dynamic Island views. The app starts it
+  when the Pi starts a workout, updates it at most every 5 seconds (the
+  clock ticks on its own with `Text(timerInterval:)`), and on end leaves
+  a "Finished" card with time, distance and average pace for 15 minutes.
+  A setting turns it off. Both the Watch (mirrored) and AirPods (local)
+  paths run an `HKWorkoutSession` on the iPhone, which should keep the app
+  running while locked; the TICKR-only case has no such session and may
+  freeze until the app is opened.
 
 ### Phase 5 (optional): native screens
 
@@ -169,6 +181,16 @@ Rebuild individual screens in SwiftUI only where native clearly wins. The
 live workout screen is the likely candidate: SwiftUI Charts, haptics on
 splits, smoother animation. Settings, history and Strava setup would stay
 web.
+- **Built:** the live workout screen (`BuoyCast/Workout/WorkoutScreen.swift`).
+  It replaces the web view while the Pi is ACTIVE or PAUSED: big pace,
+  time and distance, tiles for stroke rate, power and heart rate (with its
+  source), a Swift Charts graph of the last five minutes (heart, stroke or
+  power), pause/resume and end (via `POST /api/workout/...`), and a banner
+  plus haptic at every 500 m split. iPad portrait is one column with the
+  chart and splits sharing the bottom; landscape is two columns. A button
+  switches to the web dashboard mid-workout and a pill switches back. The
+  completion screen, history and settings stay web. A setting turns the
+  native screen off.
 
 ## Decisions (2026-11-26)
 
