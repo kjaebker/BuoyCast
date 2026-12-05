@@ -22,6 +22,8 @@ can include breaking changes; they're called out below.
   Island, and keeping the screen on while rowing.
 - The Pi advertises itself over Bonjour (`_buoycast._tcp`) so the app can
   find it without typing an address.
+- App icon for the iPhone/iPad app, Apple Watch app, and web dashboard
+  (favicon and PWA icons).
 
 ## 0.3.2 — 2026-11-20
 

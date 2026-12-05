@@ -10,13 +10,13 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "apple-touch-icon.png"],
+      includeAssets: ["favicon.ico", "favicon-32x32.png", "apple-touch-icon.png"],
       manifest: {
         name: "BuoyCast",
         short_name: "BuoyCast",
         description: "WaterRower workout dashboard",
-        theme_color: "#0f172a",
-        background_color: "#0f172a",
+        theme_color: "#0e141d",
+        background_color: "#0e141d",
         display: "standalone",
         orientation: "portrait",
         icons: [
