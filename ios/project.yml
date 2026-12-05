@@ -14,7 +14,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.4.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "4"
     DEVELOPMENT_TEAM: $(BUOYCAST_TEAM)
     CODE_SIGN_STYLE: Automatic
 
@@ -38,6 +38,8 @@ targets:
       path: BuoyCast/Info.plist
       properties:
         CFBundleDisplayName: BuoyCast
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UIRequiresFullScreen: false
         UISupportedInterfaceOrientations:
@@ -71,6 +73,8 @@ targets:
       path: BuoyCastWidgets/Info.plist
       properties:
         CFBundleDisplayName: BuoyCast
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
@@ -93,6 +97,8 @@ targets:
       path: BuoyCastWatch/Info.plist
       properties:
         CFBundleDisplayName: BuoyCast
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
         WKCompanionAppBundleIdentifier: $(BUNDLE_ID_PREFIX).BuoyCast
         WKBackgroundModes: [workout-processing]

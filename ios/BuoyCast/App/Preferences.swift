@@ -29,6 +29,13 @@ final class Preferences: ObservableObject {
     }
     /// Show the row on the Lock Screen and in the Dynamic Island.
     @Published var liveActivity: Bool { didSet { defaults.set(liveActivity, forKey: "liveActivity") } }
+    /// Keep the app in portrait, whichever way the device is turned.
+    @Published var portraitLock: Bool {
+        didSet {
+            defaults.set(portraitLock, forKey: OrientationLock.key)
+            OrientationLock.apply()
+        }
+    }
     /// Off until turned on: each destination is opt-in.
     @Published var saveToHealth: Bool { didSet { defaults.set(saveToHealth, forKey: "saveToHealth") } }
 
@@ -39,5 +46,6 @@ final class Preferences: ObservableObject {
         heartRateDevice = defaults.string(forKey: "heartRateDevice").flatMap(HeartRateDevice.init) ?? .automatic
         saveToHealth = defaults.bool(forKey: "saveToHealth")
         liveActivity = defaults.object(forKey: "liveActivity") as? Bool ?? true
+        portraitLock = defaults.bool(forKey: OrientationLock.key)
     }
 }

@@ -55,8 +55,8 @@ struct StrokesChart: View {
                     .foregroundStyle(Theme.mutedForeground)
                     .frame(maxWidth: .infinity, minHeight: 80)
             } else {
-                let ys = pts.map(\.y)
-                let lo = (ys.min() ?? 0) * 0.95, hi = (ys.max() ?? 1) * 1.03
+                let yRange = ChartRange.values(pts.map(\.y), below: 0.05, above: 0.03)
+                let lo = yRange.lowerBound, hi = yRange.upperBound
                 Chart(pts, id: \.x) { p in
                     AreaMark(x: .value("Minutes", p.x), yStart: .value("Min", shown == .pace ? hi : lo),
                              yEnd: .value(shown.rawValue, p.y))
@@ -69,8 +69,8 @@ struct StrokesChart: View {
                         .interpolationMethod(.monotone)
                 }
                 // Faster pace is lower; flip so better is up.
-                .chartYScale(domain: shown == .pace ? hi...lo : lo...hi)
-                .chartXScale(domain: 0...(pts.last?.x ?? 1))
+                .modifier(YScale(range: yRange, reversed: shown == .pace))
+                .chartXScale(domain: ChartRange.minutes(pts.map(\.x), from: 0))
                 .chartXAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { v in
                         AxisValueLabel { if let m = v.as(Double.self) { Text(Format.time(Int(m * 60))) } }
@@ -141,5 +141,38 @@ struct DestinationRow<Trailing: View>: View {
         }
         .padding(14)
         .background(Card())
+    }
+}
+
+/// Chart axis ranges that are never inverted (`lo...hi` traps when lo > hi)
+/// or zero-width (Charts then lays out NaN frames).
+enum ChartRange {
+    static func values(_ ys: [Double], below: Double, above: Double) -> ClosedRange<Double> {
+        let finite = ys.filter(\.isFinite)
+        guard let mn = finite.min(), let mx = finite.max() else { return 0...1 }
+        let lo = mn * (1 - below), hi = mx * (1 + above)
+        return hi > lo ? lo...hi : (mn - 1)...(mx + 1)
+    }
+
+    /// Elapsed minutes; at least one second wide.
+    static func minutes(_ xs: [Double], from start: Double? = nil) -> ClosedRange<Double> {
+        let finite = xs.filter(\.isFinite)
+        let lo = start ?? finite.min() ?? 0
+        let hi = max(finite.max() ?? lo, lo + 1.0 / 60)
+        return lo...hi
+    }
+}
+
+/// A y scale over `range`, optionally upside down.
+struct YScale: ViewModifier {
+    let range: ClosedRange<Double>
+    let reversed: Bool
+
+    func body(content: Content) -> some View {
+        if reversed {
+            content.chartYScale(domain: .automatic(includesZero: false, reversed: true))
+        } else {
+            content.chartYScale(domain: range)
+        }
     }
 }

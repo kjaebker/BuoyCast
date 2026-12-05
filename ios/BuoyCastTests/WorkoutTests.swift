@@ -162,3 +162,30 @@ final class LiveActivityViewTests: XCTestCase {
         }
     }
 }
+
+final class ChartRangeTests: XCTestCase {
+    func testPaddedRange() {
+        let r = ChartRange.values([100, 120], below: 0.05, above: 0.03)
+        XCTAssertEqual(r.lowerBound, 95, accuracy: 1e-9)
+        XCTAssertEqual(r.upperBound, 123.6, accuracy: 1e-9)
+    }
+
+    func testFlatZeroSeriesIsNotZeroWidth() {
+        let r = ChartRange.values([0, 0, 0], below: 0.08, above: 0.05)
+        XCTAssertLessThan(r.lowerBound, r.upperBound)
+    }
+
+    func testIgnoresNonFiniteAndEmpty() {
+        XCTAssertEqual(ChartRange.values([.nan, .infinity], below: 0.1, above: 0.1), 0...1)
+        XCTAssertEqual(ChartRange.values([.nan, 50, 60], below: 0, above: 0), 50...60)
+    }
+
+    func testMinutesNeverInverted() {
+        // Out of order (elapsed went backwards) and a single point.
+        let r = ChartRange.minutes([5, 2, 3])
+        XCTAssertEqual(r, 2...5)
+        XCTAssertLessThan(ChartRange.minutes([3]).lowerBound, ChartRange.minutes([3]).upperBound)
+        XCTAssertEqual(ChartRange.minutes([-0.5, 1], from: 0), 0...1)
+        XCTAssertGreaterThan(ChartRange.minutes([-2], from: 0).upperBound, 0)
+    }
+}

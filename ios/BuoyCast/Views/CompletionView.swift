@@ -14,55 +14,108 @@ struct CompletionView: View {
 
     enum UploadState: Equatable { case idle, uploading, done, failed(String) }
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
     var body: some View {
         ZStack {
             Background(paused: false)
-            VStack(spacing: 14) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Eyebrow("Session complete", tint: Theme.green)
-                            Text("Strong finish.")
-                                .font(.system(size: 38, weight: .heavy, design: .rounded))
-                            Text(strava?.connected == true
-                                 ? "Your workout is saved and ready for Strava whenever you are."
-                                 : "Your workout is saved.")
-                                .foregroundStyle(Theme.mutedForeground)
+            GeometryReader { geo in
+                // iPad landscape: two columns that fill the screen.
+                let wide = sizeClass == .regular && geo.size.width > geo.size.height * 1.2
+                VStack(spacing: 14) {
+                    if wide {
+                        wideContent(height: geo.size.height)
+                    } else {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 16) {
+                                heading
+                                if let w = workout {
+                                    WorkoutStatsGrid(workout: w)
+                                    if strokes.count > 1 { StrokesChart(strokes: strokes) }
+                                    destinations(w)
+                                } else {
+                                    loading
+                                }
+                            }
+                            .padding(.bottom, 12)
                         }
-                        .padding(.top, 12)
-
-                        if let w = workout {
-                            WorkoutStatsGrid(workout: w)
-                            if strokes.count > 1 { StrokesChart(strokes: strokes) }
-                            if let info = exportInfo, info.configured { exportRow(w, info) }
-                            if strava?.connected == true { stravaSection(w) }
-                        } else {
-                            ProgressView().frame(maxWidth: .infinity, minHeight: 200)
-                        }
+                        .scrollIndicators(.hidden)
                     }
-                    .padding(.bottom, 12)
+                    buttons
                 }
-                .scrollIndicators(.hidden)
-
-                if strava?.connected == true, upload == .idle, workout?.stravaUploadStatus != "UPLOADED" {
-                    HStack(spacing: 12) {
-                        Button("Skip Strava") { finish(skip: true) }
-                            .font(.headline)
-                            .frame(minWidth: 130, minHeight: 72)
-                            .buttonStyle(FilledButton(fill: Theme.card, text: Theme.mutedForeground))
-                        BigButton(title: "Done", systemImage: "checkmark", fill: Theme.muted,
-                                  text: Theme.foreground, busy: finishing) { finish(skip: false) }
-                    }
-                } else {
-                    BigButton(title: "Done", systemImage: "checkmark", busy: finishing) { finish(skip: false) }
-                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12)
+                .frame(maxWidth: wide ? .infinity : 720)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 12)
-            .frame(maxWidth: 720)
         }
         .preferredColorScheme(.dark)
         .task { await load() }
+    }
+
+    private func wideContent(height: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 20) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    heading
+                    if let w = workout { WorkoutStatsGrid(workout: w) } else { loading }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .frame(maxWidth: .infinity)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let w = workout {
+                        if strokes.count > 1 {
+                            StrokesChart(strokes: strokes, height: max(height * 0.5, 180))
+                        }
+                        destinations(w)
+                    }
+                }
+                .padding(.top, 12)
+            }
+            .scrollIndicators(.hidden)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Eyebrow("Session complete", tint: Theme.green)
+            Text("Strong finish.")
+                .font(.system(size: 38, weight: .heavy, design: .rounded))
+            Text(strava?.connected == true
+                 ? "Your workout is saved and ready for Strava whenever you are."
+                 : "Your workout is saved.")
+                .foregroundStyle(Theme.mutedForeground)
+        }
+        .padding(.top, 12)
+    }
+
+    private var loading: some View {
+        ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+    }
+
+    @ViewBuilder
+    private func destinations(_ w: WorkoutRecord) -> some View {
+        if let info = exportInfo, info.configured { exportRow(w, info) }
+        if strava?.connected == true { stravaSection(w) }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        if strava?.connected == true, upload == .idle, workout?.stravaUploadStatus != "UPLOADED" {
+            HStack(spacing: 12) {
+                Button("Skip Strava") { finish(skip: true) }
+                    .font(.headline)
+                    .frame(minWidth: 130, minHeight: 72)
+                    .buttonStyle(FilledButton(fill: Theme.card, text: Theme.mutedForeground))
+                BigButton(title: "Done", systemImage: "checkmark", fill: Theme.muted,
+                          text: Theme.foreground, busy: finishing) { finish(skip: false) }
+            }
+        } else {
+            BigButton(title: "Done", systemImage: "checkmark", busy: finishing) { finish(skip: false) }
+        }
     }
 
     private func exportRow(_ w: WorkoutRecord, _ info: ExportInfo) -> some View {

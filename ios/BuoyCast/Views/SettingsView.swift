@@ -79,6 +79,8 @@ struct SettingsView: View {
             }
             Toggle("Lock Screen live activity", isOn: $prefs.liveActivity)
                 .frame(minHeight: 48)
+            Toggle("Lock to portrait", isOn: $prefs.portraitLock)
+                .frame(minHeight: 48)
         } header: {
             Text("This device")
         } footer: {

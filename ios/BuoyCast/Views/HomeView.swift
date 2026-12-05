@@ -15,9 +15,14 @@ struct HomeView: View {
     private var m: LiveMetrics? { model.metrics }
     private var stroking: Bool { (m?.strokeRate ?? 0) > 0 }
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
     var body: some View {
         ZStack {
             Background(paused: false)
+            GeometryReader { geo in
+            // iPad landscape: wider, with the live numbers in one row.
+            let wide = sizeClass == .regular && geo.size.width > geo.size.height * 1.2
             VStack(spacing: 16) {
                 topBar
                 if !model.piConnected {
@@ -41,16 +46,16 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 8)
 
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: wide ? 4 : 2),
                                   spacing: 12) {
                             StatTile(label: "Pace", value: Format.pace(m?.paceSPer500m), unit: "/500m",
-                                     icon: "speedometer", tint: Theme.primary, size: 36)
+                                     icon: "speedometer", tint: Theme.primary, size: wide ? 48 : 36)
                             StatTile(label: "Stroke", value: Format.whole(m?.strokeRate), unit: "spm",
-                                     icon: "metronome", tint: Theme.teal, size: 36)
+                                     icon: "metronome", tint: Theme.teal, size: wide ? 48 : 36)
                             StatTile(label: "Power", value: Format.whole(m?.powerWatts), unit: "W",
-                                     icon: "bolt.fill", tint: Theme.gold, size: 36)
+                                     icon: "bolt.fill", tint: Theme.gold, size: wide ? 48 : 36)
                             StatTile(label: hrLabel, value: Format.whole(m?.heartRateBpm), unit: "bpm",
-                                     icon: "heart.fill", tint: Theme.heart, size: 36)
+                                     icon: "heart.fill", tint: Theme.heart, size: wide ? 48 : 36)
                         }
                         .animation(.snappy, value: m)
 
@@ -71,7 +76,9 @@ struct HomeView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
-            .frame(maxWidth: 720)
+            .frame(maxWidth: wide ? 1100 : 720)
+            .frame(maxWidth: .infinity)
+            }
 
             if stroking && !promptDismissed {
                 RowingDetectedPrompt(onStart: start, onDismiss: { promptDismissed = true })

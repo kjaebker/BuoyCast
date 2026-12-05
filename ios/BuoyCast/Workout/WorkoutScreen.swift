@@ -23,16 +23,22 @@ struct WorkoutScreen: View {
                 if sizeClass == .regular {
                     GeometryReader { geo in
                         if geo.size.width > geo.size.height * 1.2 {
-                            // Landscape: metrics left, chart and splits right.
+                            // Landscape: metrics left, chart and splits right,
+                            // both filling the height. Numbers grow with it.
+                            let scale = min(max(geo.size.height / 520, 1), 1.6)
+                            let splitsHeight = geo.size.height * 0.36
                             HStack(alignment: .top, spacing: 20) {
                                 VStack(spacing: 16) {
-                                    hero
-                                    tiles
+                                    hero(scale: scale, paceSize: geo.size.height * 0.36, fill: true)
+                                    tiles(scale: scale)
                                 }
-                                .frame(maxWidth: .infinity)
+                                .frame(width: geo.size.width * 0.54)
                                 VStack(spacing: 16) {
                                     ChartCard(samples: model.recorder.samples, height: nil)
-                                    SplitsCard(splits: model.recorder.splits)
+                                        .frame(maxHeight: .infinity)
+                                    SplitsCard(splits: model.recorder.splits,
+                                               maxRows: max(Int((splitsHeight - 56) / 32), 1))
+                                        .frame(height: splitsHeight)
                                 }
                                 .frame(maxWidth: .infinity)
                             }
@@ -87,14 +93,17 @@ struct WorkoutScreen: View {
 
     // MARK: Sections
 
-    private var hero: some View {
-        VStack(spacing: 6) {
+    private var hero: some View { hero(scale: 1, paceSize: sizeClass == .regular ? 140 : 112) }
+
+    /// `fill`: stretch the card to the height it's offered.
+    private func hero(scale: CGFloat, paceSize: CGFloat, fill: Bool = false) -> some View {
+        VStack(spacing: 6 * scale) {
             Label("PACE /500M", systemImage: "speedometer")
                 .font(.caption.weight(.semibold))
                 .tracking(2)
                 .foregroundStyle(Theme.mutedForeground)
             Text(Format.pace(paused ? nil : m?.paceSPer500m))
-                .font(.system(size: sizeClass == .regular ? 140 : 112, weight: .heavy, design: .rounded))
+                .font(.system(size: paceSize, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
@@ -102,24 +111,26 @@ struct WorkoutScreen: View {
                 .contentTransition(.numericText())
                 .animation(.snappy, value: m?.paceSPer500m)
             HStack(spacing: 0) {
-                BigStat(value: Format.time(m?.elapsedSeconds), unit: nil, label: "TIME")
-                Divider().frame(height: 52).overlay(Theme.muted)
-                BigStat(value: Format.meters(m?.distanceM), unit: "m", label: "DISTANCE")
+                BigStat(value: Format.time(m?.elapsedSeconds), unit: nil, label: "TIME", scale: scale)
+                Divider().frame(height: 52 * scale).overlay(Theme.muted)
+                BigStat(value: Format.meters(m?.distanceM), unit: "m", label: "DISTANCE", scale: scale)
             }
         }
         .padding(.vertical, 16)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil)
         .background(Card())
     }
 
-    private var tiles: some View {
+    private var tiles: some View { tiles(scale: 1) }
+
+    private func tiles(scale: CGFloat) -> some View {
         HStack(spacing: 12) {
             Tile(label: "STROKE", value: Format.whole(paused ? nil : m?.strokeRate), unit: "spm",
-                 icon: "metronome", tint: Theme.teal)
+                 icon: "metronome", tint: Theme.teal, scale: scale)
             Tile(label: "POWER", value: Format.whole(paused ? nil : m?.powerWatts), unit: "W",
-                 icon: "bolt.fill", tint: Theme.gold)
+                 icon: "bolt.fill", tint: Theme.gold, scale: scale)
             Tile(label: hrLabel, value: Format.whole(m?.heartRateBpm), unit: "bpm",
-                 icon: "heart.fill", tint: Theme.heart, pulse: m?.heartRateBpm != nil)
+                 icon: "heart.fill", tint: Theme.heart, pulse: m?.heartRateBpm != nil, scale: scale)
         }
     }
 
@@ -212,12 +223,13 @@ private struct BigStat: View {
     let value: String
     let unit: String?
     let label: String
+    var scale: CGFloat = 1
 
     var body: some View {
         VStack(spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
-                    .font(.system(size: 42, weight: .bold, design: .rounded))
+                    .font(.system(size: 42 * scale, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(.snappy, value: value)
@@ -243,9 +255,10 @@ private struct Tile: View {
     let icon: String
     let tint: Color
     var pulse = false
+    var scale: CGFloat = 1
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6 * scale) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
                     .symbolEffect(.pulse, options: .repeating, isActive: pulse)
@@ -255,7 +268,7 @@ private struct Tile: View {
             .foregroundStyle(tint)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(.system(size: 38, weight: .bold, design: .rounded))
+                    .font(.system(size: 38 * scale, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(.snappy, value: value)
@@ -264,8 +277,8 @@ private struct Tile: View {
             .lineLimit(1)
             .minimumScaleFactor(0.6)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
+        .padding(14 * scale)
+        .frame(maxWidth: .infinity, minHeight: 96 * scale, alignment: .leading)
         .background(Card(tint: tint))
     }
 }
@@ -318,9 +331,8 @@ private struct ChartCard: View {
                     .foregroundStyle(Theme.mutedForeground)
                     .frame(maxWidth: .infinity, minHeight: height ?? 120, maxHeight: height == nil ? .infinity : nil)
             } else {
-                let ys = pts.map(\.y)
-                let lo = (ys.min() ?? 0) * 0.92
-                let hi = (ys.max() ?? 1) * 1.05
+                let yRange = ChartRange.values(pts.map(\.y), below: 0.08, above: 0.05)
+                let lo = yRange.lowerBound
                 Chart(pts, id: \.x) { p in
                     AreaMark(x: .value("Minutes", p.x), yStart: .value("Min", lo), yEnd: .value(series.rawValue, p.y))
                         .foregroundStyle(LinearGradient(colors: [series.color.opacity(0.35), .clear],
@@ -331,8 +343,8 @@ private struct ChartCard: View {
                         .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
                         .interpolationMethod(.monotone)
                 }
-                .chartYScale(domain: lo...hi)
-                .chartXScale(domain: (pts.first?.x ?? 0)...(pts.last?.x ?? 1))
+                .chartYScale(domain: yRange)
+                .chartXScale(domain: ChartRange.minutes(pts.map(\.x)))
                 .chartXAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { v in
                         AxisValueLabel { if let m = v.as(Double.self) { Text(Format.time(Int(m * 60))) } }
@@ -357,6 +369,7 @@ private struct ChartCard: View {
 
 private struct SplitsCard: View {
     let splits: [Split]
+    var maxRows = 8
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -371,7 +384,7 @@ private struct SplitsCard: View {
                     .frame(maxWidth: .infinity, minHeight: 60)
             } else {
                 let best = splits.map(\.seconds).min()
-                ForEach(splits.suffix(8).reversed()) { s in
+                ForEach(splits.suffix(maxRows).reversed()) { s in
                     HStack {
                         Text("#\(s.number)").foregroundStyle(Theme.mutedForeground).frame(width: 44, alignment: .leading)
                         Text(Format.pace(s.seconds))

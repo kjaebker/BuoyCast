@@ -19,7 +19,9 @@ can include breaking changes; they're called out below.
   Watch/AirPods heart rate, saving rows to Apple Health (off until you
   turn it on), a workout screen with a live chart and a buzz at every
   500 m split, a Live Activity on the Lock Screen and in the Dynamic
-  Island, and keeping the screen on while rowing.
+  Island, and keeping the screen on while rowing. On iPad in landscape the
+  workout, finish and home screens fill the screen, and a "Lock to
+  portrait" setting keeps the iPhone upright.
 - The Pi advertises itself over Bonjour (`_buoycast._tcp`) so the app can
   find it without typing an address.
 - App icon for the iPhone/iPad app, Apple Watch app, and web dashboard
