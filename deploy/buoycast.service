@@ -14,6 +14,9 @@ WorkingDirectory=/opt/buoycast
 ExecStartPre=-+/usr/sbin/rfkill unblock bluetooth
 # bluetoothctl blocks forever if bluetoothd is not running; cap it.
 ExecStartPre=-+/usr/bin/timeout 10 /usr/bin/bluetoothctl power on
+# Bonjour advert for the iPhone/iPad app. Done here as well as in the
+# updater so it appears even when an older updater installed this release.
+ExecStartPre=-+/bin/bash /opt/buoycast/current/deploy/bonjour-advert.sh /opt/buoycast/config.toml
 # Give the HCI adapter time to fully initialise its LE advertising stack.
 # Without this, bless can call RegisterAdvertisement before BlueZ's
 # LEAdvertisingManager is ready: the log says "advertising" but nothing

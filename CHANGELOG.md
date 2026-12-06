@@ -23,7 +23,9 @@ can include breaking changes; they're called out below.
   workout, finish and home screens fill the screen, and a "Lock to
   portrait" setting keeps the iPhone upright.
 - The Pi advertises itself over Bonjour (`_buoycast._tcp`) so the app can
-  find it without typing an address.
+  find it without typing an address. The service sets this up each time it
+  starts, so it works straight after updating from 0.3.2 and follows the
+  port in `config.toml`.
 - App icon for the iPhone/iPad app, Apple Watch app, and web dashboard
   (favicon and PWA icons).
 

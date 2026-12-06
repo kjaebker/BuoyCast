@@ -32,7 +32,7 @@ info()  { echo "[buoycast-update] $*"; }
 warn()  { echo "[buoycast-update] WARNING: $*" >&2; }
 die()   { echo "[buoycast-update] ERROR: $*" >&2; exit 1; }
 
-usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 VERSION=""
 TARBALL=""
@@ -100,35 +100,16 @@ install_system_files() {  # install_system_files <release dir>
         fi
     done
     install -D -m 0644 "$rel/deploy/buoycast.polkit.rules" /etc/polkit-1/rules.d/50-buoycast.rules
-    install_bonjour_advert
+    install_bonjour_advert "$rel"
     # Keep this script in sync with the release it just installed.
     install -m 0755 "$rel/deploy/update.sh" /usr/local/sbin/buoycast-update
     if $changed; then systemctl daemon-reload; fi
 }
 
-install_bonjour_advert() {
-    # Lets the iPhone/iPad app find the Pi (_buoycast._tcp) without typing an
-    # address. Avahi picks up changes to this directory by itself.
-    local port tmp
-    port="$(config_get server port 8080)"
-    tmp="$(mktemp)"
-    cat >"$tmp" <<XML
-<?xml version="1.0" standalone='no'?>
-<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
-<!-- Installed by BuoyCast (deploy/update.sh). -->
-<service-group>
-  <name replace-wildcards="yes">BuoyCast on %h</name>
-  <service>
-    <type>_buoycast._tcp</type>
-    <port>$port</port>
-    <txt-record>path=/</txt-record>
-  </service>
-</service-group>
-XML
-    if [[ -d /etc/avahi ]] && ! cmp -s "$tmp" /etc/avahi/services/buoycast.service; then
-        install -D -m 0644 "$tmp" /etc/avahi/services/buoycast.service
-    fi
-    rm -f "$tmp"
+install_bonjour_advert() {  # install_bonjour_advert <release dir>
+    # buoycast.service also runs this at start (see bonjour-advert.sh).
+    bash "$1/deploy/bonjour-advert.sh" "$CONFIG_FILE" \
+        || warn "Bonjour advert not installed; the app can still connect by address"
 }
 
 wait_healthy() {
