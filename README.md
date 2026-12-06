@@ -66,6 +66,15 @@ on your phone.
 The **[setup guide](docs/setup.md)** walks through every step, including the
 heart-rate strap, Strava, updates and troubleshooting.
 
+### iPhone, iPad and Apple Watch app (optional)
+
+The web dashboard works on any phone. If you also want Apple Watch or
+AirPods heart rate, a Lock Screen live activity or saving rows to Apple
+Health, build the native app in [ios/](ios/) with Xcode and your own Apple
+developer account. It isn't on the App Store. **[ios/README.md](ios/README.md)**
+covers signing, installing on the iPhone, iPad and Watch, and
+troubleshooting.
+
 ## Using it
 
 1. Put on your heart-rate strap, if you have one. BuoyCast connects to it
@@ -85,7 +94,7 @@ are under **Settings** (the gear icon).
 |---|---|---|
 | **Your own server** | ✅ | `[export]` in the config. See [docs/export.md](docs/export.md) for setup and the request format. |
 | **Strava** | ✅ | Needs your own Strava API application. See the [setup guide](docs/setup.md#strava). |
-| **Apple Watch / AirPods Pro 3** | 🧪 | Heart rate through the [iPhone app](ios/README.md). Not yet tested on real devices. |
+| **Apple Watch / AirPods Pro 3** | ✅ | Heart rate through the [iPhone app](ios/README.md). Tested with an Apple Watch Ultra. |
 | **Apple Health** | 🧪 | Opt-in in the [iPhone app](ios/README.md). |
 | **Heart-rate straps** | ✅ | Standard Bluetooth heart-rate profile. Tested with the Wahoo TICKR. |
 | **Peloton app** | ✅ | Pair from inside a Rowing class in the Peloton app (App+ or All-Access): **Connect a Bluetooth Device** → **BuoyCast**. See [hardware checklist §3](docs/hardware-checklist.md#3--ftms-ble-broadcast-to-peloton) if it doesn't show up. |
@@ -159,7 +168,7 @@ from scripts on your network. Live metrics stream over the WebSocket at
 | [HTTP export](docs/export.md) | Sending workouts to your own server, and the request format for receivers |
 | [Hardware checklist](docs/hardware-checklist.md) | Step-by-step checks on a real Pi, S4, strap and Peloton |
 | [S4 protocol](docs/s4-protocol.md) | Notes on the WaterRower S4 USB serial protocol |
-| [iPhone app](ios/README.md) | Building and installing the iPhone, iPad and Apple Watch app |
+| [iPhone, iPad and Watch app](ios/README.md) | Building and installing the native app, and troubleshooting |
 | [Architecture](docs/architecture-plan.md) | The original design: data models, event bus, Bluetooth, database |
 
 ## License
