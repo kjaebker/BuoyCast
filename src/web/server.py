@@ -8,17 +8,18 @@ import logging
 import time
 from collections.abc import Iterable
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import ValidationError
 from starlette.requests import Request
 
 from src.events import EventBus, EventType
-from src.models import RowingMetrics, StrokeEvent, WorkoutState
+from src.models import HeartRateSample, HRSource, RowingMetrics, StrokeEvent, WorkoutState
 from src.updates import UPDATE_HELPER, UpdateInfo, check_for_update, current_version
 from src.web.guard import RequestGuard
 from src.web.routes.export import router as export_router
@@ -65,6 +66,10 @@ class AppState:
         self.tickr_reader: Any = None
         self.s4_connected: bool = False
         self.tickr_connected: bool = False
+        # Open /ws/hr connections (iPhone/iPad apps relaying Watch/AirPods HR)
+        self.apple_hr_clients: int = 0
+        # Source of the HR in the latest merged metrics (None = no fresh HR)
+        self.hr_source: HRSource | None = None
         self.start_time: float = time.monotonic()
         self.last_metrics_ts: datetime | None = None
         self.strava_auth: Any = None
@@ -154,6 +159,8 @@ def create_app(
             "s4_paused": s4_reader.paused if s4_reader else False,
             "tickr_connected": app_state.tickr_connected,
             "tickr_paused": tickr_reader.paused if tickr_reader else False,
+            "apple_hr_connected": app_state.apple_hr_clients > 0,
+            "hr_source": app_state.hr_source.value if app_state.hr_source else None,
             "workout_state": sm.state.value if sm else WorkoutState.IDLE.value,
             "uptime_seconds": int(time.monotonic() - app_state.start_time),
             "last_metrics_ts": (
@@ -293,6 +300,61 @@ def create_app(
                 len(app_state.ws_clients),
             )
 
+    @app.websocket("/ws/hr")
+    async def ws_hr(websocket: WebSocket):
+        """Heart rate relayed by the iPhone/iPad app (Apple Watch or AirPods).
+
+        Each text message is one HeartRateSample. Valid samples are published
+        like the TICKR reader's; invalid ones are answered with an error
+        message and dropped. Contract: docs/architecture-plan.md.
+        """
+        await websocket.accept()
+        bus = app_state.event_bus
+        app_state.apple_hr_clients += 1
+        source: HRSource | None = None
+        logger.info("Apple HR client connected (%d total)", app_state.apple_hr_clients)
+        try:
+            while True:
+                raw = await websocket.receive_text()
+                try:
+                    sample = HeartRateSample.model_validate_json(raw)
+                except ValidationError as e:
+                    logger.debug("Rejected /ws/hr message: %s", e)
+                    await websocket.send_text(
+                        _json_dumps({"type": "error", "detail": _validation_summary(e)})
+                    )
+                    continue
+                if source != sample.source:
+                    source = sample.source
+                    if bus is not None:
+                        await bus.emit(
+                            EventType.APPLE_HR_CONNECTED,
+                            data={"connected": True, "source": source.value},
+                        )
+                if bus is not None:
+                    # Stamp with the Pi's clock: the merger's staleness check
+                    # must not depend on the phone's clock being in sync.
+                    await bus.emit(
+                        EventType.METRICS_UPDATE,
+                        data=RowingMetrics(
+                            timestamp=datetime.now(tz=UTC),
+                            heart_rate_bpm=sample.bpm,
+                            rr_intervals_ms=sample.rr_intervals_ms,
+                            hr_source=sample.source,
+                        ),
+                    )
+        except WebSocketDisconnect:
+            pass
+        finally:
+            app_state.apple_hr_clients -= 1
+            logger.info("Apple HR client disconnected (%d remaining)", app_state.apple_hr_clients)
+            if bus is not None and source is not None:
+                # Another app may still be connected (an iPhone and an iPad).
+                await bus.emit(
+                    EventType.APPLE_HR_DISCONNECTED,
+                    data={"connected": app_state.apple_hr_clients > 0, "source": source.value},
+                )
+
     # SPA catch-all: serve index.html for any non-API, non-asset path
     if _dist.exists():
 
@@ -306,6 +368,13 @@ def create_app(
             return FileResponse(_dist / "index.html")
 
     return app
+
+
+def _validation_summary(e: ValidationError) -> str:
+    """One line per error, e.g. "bpm: Input should be less than or equal to 250"."""
+    return "; ".join(
+        f"{'.'.join(str(p) for p in err['loc']) or 'message'}: {err['msg']}" for err in e.errors()
+    )
 
 
 def _json_dumps(obj: Any) -> str:
@@ -338,6 +407,8 @@ async def _ws_broadcast_loop(app_state: AppState) -> None:
         EventType.TICKR_DISCONNECTED,
         EventType.STROKE,
         EventType.EXPORT_STATUS,
+        EventType.APPLE_HR_CONNECTED,
+        EventType.APPLE_HR_DISCONNECTED,
     ]
 
     source_queues = [bus.subscribe(et) for et in event_types]
@@ -359,6 +430,7 @@ async def _ws_broadcast_loop(app_state: AppState) -> None:
             # Update last metrics timestamp
             if event.type == EventType.MERGED_METRICS and isinstance(event.data, RowingMetrics):
                 app_state.last_metrics_ts = event.data.timestamp
+                app_state.hr_source = event.data.hr_source
 
             # Track device connection state
             if event.type == EventType.S4_CONNECTED:
@@ -404,6 +476,8 @@ async def _ws_broadcast_loop(app_state: AppState) -> None:
                         },
                     }
                 )
+            elif event.type in (EventType.APPLE_HR_CONNECTED, EventType.APPLE_HR_DISCONNECTED):
+                msg_json = _json_dumps({"type": "apple_hr_status", "data": event.data})
             else:
                 msg_json = _json_dumps(
                     {

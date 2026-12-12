@@ -214,6 +214,7 @@ async def get_app_settings(db: Database) -> AppSettings:
         return AppSettings()
     return AppSettings(
         include_hr_in_strava_upload=bool(row["include_hr_in_strava_upload"]),
+        preferred_hr_source=row["preferred_hr_source"],
         updated_at=datetime.fromisoformat(row["updated_at"]),
     )
 

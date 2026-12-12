@@ -1,3 +1,5 @@
+import type { HRSource } from "@/types";
+
 /** Format elapsed seconds as M:SS or H:MM:SS */
 export function formatTime(seconds: number | null): string {
   if (seconds == null || !isFinite(seconds)) return "--:--";
@@ -31,3 +33,10 @@ export function formatNum(value: number | null, decimals = 0): string {
   if (value == null || !isFinite(value)) return "--";
   return value.toFixed(decimals);
 }
+
+/** Short device names for the heart badge. */
+export const HR_SOURCE_LABEL: Record<HRSource, string> = {
+  tickr: "TICKR",
+  watch: "Watch",
+  airpods: "AirPods",
+};

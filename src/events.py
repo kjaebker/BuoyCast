@@ -28,6 +28,11 @@ class EventType(str, Enum):
     EXPORT_STATUS = "export_status"
     # Pushed by the S4 the instant each drive starts/ends (SS/SE); data: StrokeEvent
     STROKE = "stroke"
+    # App settings were changed through the API; data: AppSettings
+    SETTINGS_CHANGED = "settings_changed"
+    # An iPhone/iPad app opened or closed WS /ws/hr; data: dict(connected, source)
+    APPLE_HR_CONNECTED = "apple_hr_connected"
+    APPLE_HR_DISCONNECTED = "apple_hr_disconnected"
 
 
 @dataclass(slots=True)

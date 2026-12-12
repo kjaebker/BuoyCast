@@ -101,6 +101,13 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         ALTER TABLE workouts ADD COLUMN exported_at TEXT;
         """,
     ),
+    (
+        5,
+        "preferred heart-rate source",
+        """
+        ALTER TABLE app_settings ADD COLUMN preferred_hr_source TEXT NOT NULL DEFAULT 'apple';
+        """,
+    ),
 ]
 
 

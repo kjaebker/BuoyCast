@@ -142,6 +142,7 @@ tests/
 - Validation runs at every boundary: serial parsing, BLE ingestion, API request/response, SQLite serialisation.
 - FastAPI uses the same Pydantic models — no translation layer.
 - TypeScript types in `dashboard/src/types.ts` must mirror Pydantic models exactly.
+- So must the Swift models in `ios/BuoyCast/Pi/PiModels.swift` (and `HeartRateSample` in `ios/Shared/Messages.swift`). The iOS app is fully native: no web views.
 
 ### Event bus
 - Components communicate only through the event bus. They never call each other directly.

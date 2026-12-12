@@ -7,7 +7,7 @@ import pytest
 
 from src.events import EventBus, EventType
 from src.merger import STALE_THRESHOLD_S, DataMerger
-from src.models import RowingMetrics
+from src.models import AppSettings, HRSource, PreferredHRSource, RowingMetrics
 
 
 def _s4_metrics(**kwargs: object) -> RowingMetrics:
@@ -101,14 +101,12 @@ class TestMergerStaleHR:
         await merger.start()
         q_out = event_bus.subscribe(EventType.MERGED_METRICS)
 
-        # Send HR with a timestamp in the past
-        old_hr = _hr_metrics(bpm=145)
+        # Send HR with a timestamp beyond the stale threshold
+        old_hr = _hr_metrics(bpm=145).model_copy(
+            update={"timestamp": datetime.now(tz=UTC) - timedelta(seconds=STALE_THRESHOLD_S + 1)}
+        )
         await event_bus.emit(EventType.METRICS_UPDATE, data=old_hr)
         await asyncio.sleep(0.05)
-
-        # Simulate time passing beyond stale threshold
-        old_time = datetime.now(tz=UTC) - timedelta(seconds=STALE_THRESHOLD_S + 1)
-        merger._hr_timestamp = old_time
 
         # Send S4 metrics
         await event_bus.emit(EventType.METRICS_UPDATE, data=_s4_metrics())
@@ -182,4 +180,104 @@ class TestMergerReset:
         assert merged is not None
         assert merged.heart_rate_bpm is None
 
+        await merger.stop()
+
+
+def _source_hr(bpm: int, source: HRSource, age_s: float = 0.0) -> RowingMetrics:
+    return RowingMetrics(
+        timestamp=datetime.now(tz=UTC) - timedelta(seconds=age_s),
+        heart_rate_bpm=bpm,
+        hr_source=source,
+    )
+
+
+async def _merge_once(event_bus: EventBus, q_out, *hr: RowingMetrics) -> RowingMetrics:
+    """Send HR readings then one S4 tick; return the merged output."""
+    for m in hr:
+        await event_bus.emit(EventType.METRICS_UPDATE, data=m)
+    await event_bus.emit(EventType.METRICS_UPDATE, data=_s4_metrics())
+    await asyncio.sleep(0.05)
+    merged = None
+    while not q_out.empty():
+        merged = q_out.get_nowait().data
+    assert merged is not None
+    return merged
+
+
+class TestMergerHRSourceChoice:
+    async def test_apple_preferred_by_default(self, event_bus: EventBus):
+        merger = DataMerger(event_bus)
+        await merger.start()
+        q_out = event_bus.subscribe(EventType.MERGED_METRICS)
+
+        merged = await _merge_once(
+            event_bus, q_out, _source_hr(150, HRSource.TICKR), _source_hr(140, HRSource.WATCH)
+        )
+        assert merged.heart_rate_bpm == 140
+        assert merged.hr_source == HRSource.WATCH
+        await merger.stop()
+
+    async def test_tickr_preferred(self, event_bus: EventBus):
+        merger = DataMerger(event_bus, preferred_hr_source=PreferredHRSource.TICKR)
+        await merger.start()
+        q_out = event_bus.subscribe(EventType.MERGED_METRICS)
+
+        merged = await _merge_once(
+            event_bus, q_out, _source_hr(150, HRSource.TICKR), _source_hr(140, HRSource.AIRPODS)
+        )
+        assert merged.heart_rate_bpm == 150
+        assert merged.hr_source == HRSource.TICKR
+        await merger.stop()
+
+    async def test_falls_back_when_preferred_is_stale(self, event_bus: EventBus):
+        merger = DataMerger(event_bus)
+        await merger.start()
+        q_out = event_bus.subscribe(EventType.MERGED_METRICS)
+
+        merged = await _merge_once(
+            event_bus,
+            q_out,
+            _source_hr(140, HRSource.WATCH, age_s=STALE_THRESHOLD_S + 1),
+            _source_hr(150, HRSource.TICKR),
+        )
+        assert merged.heart_rate_bpm == 150
+        assert merged.hr_source == HRSource.TICKR
+        await merger.stop()
+
+    async def test_untagged_hr_counts_as_tickr(self, event_bus: EventBus):
+        merger = DataMerger(event_bus)
+        await merger.start()
+        q_out = event_bus.subscribe(EventType.MERGED_METRICS)
+
+        merged = await _merge_once(event_bus, q_out, _hr_metrics(bpm=133))
+        assert merged.heart_rate_bpm == 133
+        assert merged.hr_source == HRSource.TICKR
+        await merger.stop()
+
+    async def test_follows_settings_changed(self, event_bus: EventBus):
+        merger = DataMerger(event_bus)
+        await merger.start()
+        q_out = event_bus.subscribe(EventType.MERGED_METRICS)
+
+        await event_bus.emit(
+            EventType.SETTINGS_CHANGED,
+            data=AppSettings(preferred_hr_source=PreferredHRSource.TICKR),
+        )
+        await asyncio.sleep(0.05)
+        assert merger.preferred_hr_source == PreferredHRSource.TICKR
+
+        merged = await _merge_once(
+            event_bus, q_out, _source_hr(150, HRSource.TICKR), _source_hr(140, HRSource.WATCH)
+        )
+        assert merged.hr_source == HRSource.TICKR
+        await merger.stop()
+
+    async def test_no_hr_has_no_source(self, event_bus: EventBus):
+        merger = DataMerger(event_bus)
+        await merger.start()
+        q_out = event_bus.subscribe(EventType.MERGED_METRICS)
+
+        merged = await _merge_once(event_bus, q_out)
+        assert merged.heart_rate_bpm is None
+        assert merged.hr_source is None
         await merger.stop()

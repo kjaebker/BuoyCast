@@ -8,6 +8,26 @@ can include breaking changes; they're called out below.
 ## Unreleased
 
 ### Added
+- Heart rate from an Apple Watch or AirPods Pro 3, sent by the new iPhone
+  and iPad app over a WebSocket (`/ws/hr`). The heart badge shows which
+  device it's coming from.
+- A "Preferred heart rate" choice in Settings: Watch / AirPods or TICKR.
+  The other one takes over when the preferred one goes quiet. Watch /
+  AirPods is the default.
+- A fully native iPhone, iPad and Apple Watch app in `ios/`, built from
+  source (see `ios/README.md`). Everything the web dashboard does, plus:
+  Watch/AirPods heart rate, saving rows to Apple Health (off until you
+  turn it on), a workout screen with a live chart and a buzz at every
+  500 m split, a Live Activity on the Lock Screen and in the Dynamic
+  Island, and keeping the screen on while rowing. On iPad in landscape the
+  workout, finish and home screens fill the screen, and a "Lock to
+  portrait" setting keeps the iPhone upright.
+- The Pi advertises itself over Bonjour (`_buoycast._tcp`) so the app can
+  find it without typing an address. The service sets this up each time it
+  starts, so it works straight after updating from 0.3.2 and follows the
+  port in `config.toml`.
+- App icon for the iPhone/iPad app, Apple Watch app, and web dashboard
+  (favicon and PWA icons).
 - A live graph can replace the rowing scene. Pick Pace, Watts, SPM or HR
   above the scene to see the last 5 minutes of that metric with its average;
   Scene switches back. The choice is remembered on each device.

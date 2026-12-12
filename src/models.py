@@ -2,9 +2,9 @@
 
 from datetime import UTC, datetime
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class WorkoutState(str, Enum):
@@ -37,6 +37,27 @@ class ExportStatus(str, Enum):
     SKIPPED = "SKIPPED"  # not sent (too short, discarded, or recorded before export existed)
 
 
+class HRSource(str, Enum):
+    """Which device a heart-rate reading came from."""
+
+    TICKR = "tickr"  # BLE chest strap, read by the Pi
+    WATCH = "watch"  # Apple Watch, relayed by the iPhone app over /ws/hr
+    AIRPODS = "airpods"  # AirPods Pro 3, read by the iPhone/iPad app over /ws/hr
+
+
+class PreferredHRSource(str, Enum):
+    """The Settings toggle: which source wins when several are sending."""
+
+    APPLE = "apple"  # Watch or AirPods
+    TICKR = "tickr"
+
+
+def _check_rr_intervals(v: list[int] | None) -> list[int] | None:
+    if v is not None and any(i < 200 or i > 2000 for i in v):
+        raise ValueError("RR intervals must be between 200ms and 2000ms")
+    return v
+
+
 class StrokePhase(str, Enum):
     """Which part of the stroke just began."""
 
@@ -64,17 +85,33 @@ class RowingMetrics(BaseModel):
     calories: int | None = Field(None, ge=0)
     elapsed_seconds: int | None = Field(None, ge=0)
     drive_length_cm: float | None = Field(None, ge=0, le=200)
-    # TICKR data
+    # Heart-rate data (TICKR, Watch or AirPods)
     heart_rate_bpm: int | None = Field(None, ge=20, le=250)
     rr_intervals_ms: list[int] | None = None
+    hr_source: HRSource | None = None
 
     @field_validator("rr_intervals_ms")
     @classmethod
     def validate_rr_intervals(cls, v: list[int] | None) -> list[int] | None:
-        if v is not None:
-            if any(i < 200 or i > 2000 for i in v):
-                raise ValueError("RR intervals must be between 200ms and 2000ms")
-        return v
+        return _check_rr_intervals(v)
+
+
+class HeartRateSample(BaseModel):
+    """One message on WS /ws/hr, sent by the iPhone/iPad app.
+
+    See the /ws/hr contract in docs/architecture-plan.md.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    bpm: int = Field(ge=20, le=250)
+    rr_intervals_ms: list[int] | None = None
+    source: Literal[HRSource.WATCH, HRSource.AIRPODS]
+
+    @field_validator("rr_intervals_ms")
+    @classmethod
+    def validate_rr_intervals(cls, v: list[int] | None) -> list[int] | None:
+        return _check_rr_intervals(v)
 
 
 class StrokeRecord(BaseModel):
@@ -119,6 +156,7 @@ class AppSettings(BaseModel):
     """Application-level settings."""
 
     include_hr_in_strava_upload: bool = True
+    preferred_hr_source: PreferredHRSource = PreferredHRSource.APPLE
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 

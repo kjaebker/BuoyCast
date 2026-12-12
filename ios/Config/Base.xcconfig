@@ -1,0 +1,6 @@
+// Defaults. Put your own values in Local.xcconfig (copy Local.xcconfig.example);
+// that file is git-ignored.
+BUNDLE_ID_PREFIX = com.example.buoycast
+BUOYCAST_TEAM =
+
+#include? "Local.xcconfig"
